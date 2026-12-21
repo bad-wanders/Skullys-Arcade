@@ -1,1 +1,3125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>SKULLY'S DEFENSE — CAMPAIGN EDITION</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
 
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: #121311;
+      color: #e4dfd1;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      touch-action: manipulation;
+    }
+
+    #errorBar {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 9999;
+      background: #7f1d1d;
+      color: #fef3c7;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-bottom: 2px solid #000;
+      word-break: break-word;
+    }
+
+    #app {
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #121311;
+      position: relative;
+    }
+
+    .stencil {
+      font-family: Impact, 'Arial Black', sans-serif;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+    }
+
+    /* TOP HUD BAR — WEATHERED WWII OLIVE & GUNMETAL FIELD PLATE (FIXED 66px) */
+    #topHud {
+      height: 66px;
+      flex-shrink: 0;
+      background: linear-gradient(180deg, #32372c 0%, #1d211b 100%);
+      border-bottom: 2px solid #0e0e0c;
+      box-shadow: inset 0 1px 0 rgba(255, 245, 220, 0.1);
+      padding: 5px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      z-index: 20;
+    }
+
+    .hud-row-1 {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      background: #151714;
+      border: 1px solid #444a3d;
+      border-radius: 3px;
+      padding: 2px 5px;
+      white-space: nowrap;
+    }
+
+    .stat-lbl {
+      color: #9c9888;
+      font-size: 9px;
+    }
+
+    .stat-val { color: #ece7d8; }
+    .stat-cash { color: #b5cc82; }
+    .stat-score { color: #d6aa4e; }
+
+    .hq-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: #151714;
+      border: 1px solid #444a3d;
+      border-radius: 3px;
+      padding: 2px 5px;
+      min-width: 76px;
+    }
+
+    .hq-track {
+      flex: 1;
+      height: 8px;
+      background: #2b1815;
+      border: 1px solid #0e0e0c;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    #hqFill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #9b2c24, #65803d);
+      transition: width 0.15s ease;
+    }
+
+    .hud-row-2 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+    }
+
+    .hud-btn {
+      height: 24px;
+      background: linear-gradient(180deg, #3e4338 0%, #262a23 100%);
+      color: #dfd9c7;
+      border: 1px solid #0e0e0c;
+      box-shadow: inset 0 1px 0 rgba(255, 245, 220, 0.12);
+      border-radius: 3px;
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 0 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hud-btn:active { transform: translateY(1px); }
+
+    .hud-btn.active {
+      background: linear-gradient(180deg, #576340 0%, #364026 100%);
+      color: #f7eed6;
+      border-color: #c59c3e;
+    }
+
+    .hud-btn.warn {
+      background: linear-gradient(180deg, #6c422f 0%, #44281b 100%);
+      color: #f3dfb8;
+    }
+
+    /* BATTLEFIELD CANVAS CONTAINER */
+    #canvasWrap {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+      background: #0d0e0c;
+    }
+
+    #gameCanvas {
+      display: block;
+      max-width: 100%;
+      max-height: 100%;
+      aspect-ratio: 2 / 3;
+      width: auto;
+      height: 100%;
+      background: #1e201b;
+      touch-action: none;
+      box-shadow: 0 0 24px rgba(0, 0, 0, 0.85);
+    }
+
+    #airRaidBanner {
+      display: none;
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 12;
+      background: rgba(122, 32, 24, 0.94);
+      border: 2px solid #121210;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.75);
+      color: #f3e4c0;
+      font-size: 12px;
+      font-weight: 900;
+      padding: 4px 12px;
+      border-radius: 3px;
+      white-space: nowrap;
+      letter-spacing: 1px;
+      animation: airRaidPulse 0.6s infinite alternate;
+    }
+
+    @keyframes airRaidPulse {
+      from { opacity: 0.75; transform: translateX(-50%) scale(0.98); }
+      to { opacity: 1; transform: translateX(-50%) scale(1.02); }
+    }
+
+    /* BOTTOM COMMAND DOCK (FIXED 118px + SAFE AREA) */
+    #bottomDock {
+      height: calc(118px + env(safe-area-inset-bottom, 0px));
+      padding: 5px 6px calc(5px + env(safe-area-inset-bottom, 0px)) 6px;
+      flex-shrink: 0;
+      position: relative;
+      background: linear-gradient(180deg, #2d3228 0%, #191c17 100%);
+      border-top: 2px solid #0e0e0c;
+      box-shadow: inset 0 1px 0 rgba(255, 245, 220, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      z-index: 20;
+    }
+
+    .dock-build-row {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 4px;
+      flex: 1;
+    }
+
+    .tac-btn {
+      background: linear-gradient(180deg, #3a3f35 0%, #232620 100%);
+      border: 1.5px solid #121210;
+      border-top-width: 3px;
+      box-shadow: inset 0 1px 0 rgba(255, 245, 220, 0.1);
+      border-radius: 4px;
+      color: #eae3d2;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 1px;
+      min-width: 0;
+      position: relative;
+    }
+
+    /* Muted 1940s military color tabs */
+    .tac-btn[data-type="mg"]     { border-top-color: #c59c3e; }
+    .tac-btn[data-type="flamer"] { border-top-color: #9c3d2c; }
+    .tac-btn[data-type="at"]     { border-top-color: #6b767a; }
+    .tac-btn[data-type="mortar"] { border-top-color: #8f805c; }
+    .tac-btn[data-type="aa"]     { border-top-color: #5b6d46; }
+    .tac-btn[data-type="sniper"] { border-top-color: #7c5b3e; }
+
+    .tac-btn:active { transform: translateY(1px); }
+
+    .tac-btn.selected {
+      background: linear-gradient(180deg, #566341 0%, #343d27 100%);
+      border-color: #c59c3e;
+      box-shadow: inset 0 0 0 1px #c59c3e;
+    }
+
+    .tac-btn.cant-afford { opacity: 0.48; }
+
+    .t-icon {
+      width: 19px;
+      height: 19px;
+      margin-bottom: 1px;
+      flex-shrink: 0;
+    }
+
+    .t-name {
+      font-size: 8.5px;
+      line-height: 1.05;
+      color: #f0ead8;
+    }
+
+    .t-cost {
+      font-size: 10px;
+      font-weight: 900;
+      color: #b5cc82;
+      margin-top: 1px;
+    }
+
+    .dock-action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      height: 34px;
+    }
+
+    .action-btn {
+      border: 2px solid #121210;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      color: #f3ead6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 1px 0 rgba(255, 245, 220, 0.16);
+    }
+
+    .action-btn:active { transform: translateY(1px); }
+
+    #btnArtillery {
+      background: linear-gradient(180deg, #8c4a22 0%, #5c2e14 100%);
+      color: #f7e6c4;
+    }
+
+    #btnArtillery.targeting {
+      background: linear-gradient(180deg, #9c2b23 0%, #631914 100%);
+      border-color: #c59c3e;
+    }
+
+    #btnArtillery:disabled {
+      background: #272a25;
+      color: #7d8076;
+      cursor: not-allowed;
+    }
+
+    #btnNextWave {
+      background: linear-gradient(180deg, #4b5c30 0%, #2c381b 100%);
+      color: #edf2dc;
+    }
+
+    #btnNextWave:disabled {
+      background: #272a25;
+      color: #7d8076;
+      cursor: not-allowed;
+    }
+
+    /* IN-PLACE SELECTED TOWER OVERLAY (ZERO LAYOUT SHIFT) */
+    #towerPanel {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      display: none;
+      background: #1d201a;
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)) 8px;
+      flex-direction: column;
+      justify-content: space-between;
+      border-top: 2px solid #c59c3e;
+    }
+
+    .tp-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .tp-title {
+      font-size: 14px;
+      color: #d6aa4e;
+    }
+
+    .tp-stats {
+      font-size: 11px;
+      color: #d6d0bf;
+      font-weight: 700;
+    }
+
+    .tp-close {
+      background: #5c2621;
+      color: #f2d5cf;
+      border: 1px solid #121210;
+      border-radius: 3px;
+      width: 28px;
+      height: 24px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .tp-btns {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr 1fr;
+      gap: 6px;
+      height: 44px;
+    }
+
+    .tp-btn {
+      border: 2px solid #121210;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+      color: #f3ecd9;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.15;
+    }
+
+    .tp-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    #btnUpgrade { background: linear-gradient(180deg, #4b5e31 0%, #2c381c 100%); }
+    #btnRepair  { background: linear-gradient(180deg, #4a5a63 0%, #2b363d 100%); }
+    #btnSell    { background: linear-gradient(180deg, #7d2c24 0%, #4d1a15 100%); }
+
+    /* OVERLAYS — WWII MILITARY FIELD ORDERS */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(12, 13, 11, 0.93);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      pointer-events: auto;
+      overflow-y: auto;
+    }
+
+    .overlay.show { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      background: linear-gradient(180deg, #2b2f26 0%, #191c17 100%);
+      border: 3px solid #0e0e0c;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 245, 220, 0.1);
+      border-radius: 6px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .game-title {
+      font-size: 26px;
+      color: #d6aa4e;
+      text-shadow: 2px 2px 0 #0e0e0c;
+      margin: 0;
+    }
+
+    .game-sub {
+      font-size: 11px;
+      color: #a6a192;
+      margin: 2px 0 12px 0;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .sector-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .sector-card {
+      background: #1e211b;
+      border: 2px solid #3c4235;
+      border-radius: 5px;
+      padding: 8px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .sector-card.endless-card {
+      border-color: #8c5a2b;
+      background: linear-gradient(180deg, #2a2219 0%, #1b1814 100%);
+    }
+
+    .sec-tag { font-size: 9px; font-weight: 900; color: #c59c3e; letter-spacing: 0.7px; }
+    .sec-name { font-size: 14px; color: #eee8d8; line-height: 1.1; }
+    .sec-desc { font-size: 10px; color: #a8a496; line-height: 1.25; }
+
+    .deploy-btn {
+      width: 100%;
+      padding: 8px 6px;
+      background: linear-gradient(180deg, #8c5a2b 0%, #593718 100%);
+      color: #f5e9ce;
+      border: 2px solid #121210;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      letter-spacing: 0.8px;
+    }
+
+    .deploy-btn:active { transform: translateY(1px); }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .modal-btn {
+      flex: 1;
+      padding: 10px 8px;
+      border: 2px solid #121210;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      color: #f3ecd9;
+      background: linear-gradient(180deg, #4b5c30 0%, #2c381b 100%);
+    }
+
+    .modal-btn.sec { background: linear-gradient(180deg, #424740 0%, #272b26 100%); }
+    .modal-btn.amber { background: linear-gradient(180deg, #8c5a2b 0%, #593718 100%); }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin: 10px 0;
+    }
+
+    .sum-box {
+      background: #141612;
+      border: 1px solid #3c4235;
+      border-radius: 4px;
+      padding: 6px 4px;
+    }
+
+    .sum-lbl { font-size: 9px; color: #9c9888; font-weight: 800; }
+    .sum-val { font-size: 16px; font-weight: 900; color: #d6aa4e; }
+  </style>
+</head>
+<body>
+  <div id="errorBar"></div>
+
+  <div id="app">
+    <!-- TOP HUD BAR -->
+    <header id="topHud">
+      <div class="hud-row-1">
+        <div class="stat-pill"><span class="stat-lbl">SEC</span><span class="stat-val" id="hudSec">1</span></div>
+        <div class="stat-pill"><span class="stat-lbl">W</span><span class="stat-val" id="hudWave">1/10</span></div>
+        <div class="stat-pill"><span class="stat-lbl">$</span><span class="stat-val stat-cash" id="hudCash">250</span></div>
+        <div class="stat-pill"><span class="stat-lbl">SCR</span><span class="stat-val stat-score" id="hudScore">0</span></div>
+        <div class="stat-pill"><span class="stat-lbl">BST</span><span class="stat-val" id="hudBest">0</span></div>
+        <div class="hq-bar-wrap">
+          <span class="stat-lbl">HQ</span>
+          <div class="hq-track"><div id="hqFill"></div></div>
+          <span class="stat-val" id="hudHq">15</span>
+        </div>
+      </div>
+      <div class="hud-row-2">
+        <button type="button" class="hud-btn active" id="btnSfx">SFX ON</button>
+        <button type="button" class="hud-btn" id="btnMus">MUS OFF</button>
+        <button type="button" class="hud-btn" id="btnSpeed">1X</button>
+        <button type="button" class="hud-btn" id="btnPause">PAUSE</button>
+        <button type="button" class="hud-btn warn" id="btnSectors">SECTORS</button>
+      </div>
+    </header>
+
+    <!-- BATTLEFIELD CANVAS -->
+    <main id="canvasWrap">
+      <canvas id="gameCanvas" width="600" height="900"></canvas>
+      <div id="airRaidBanner" class="stencil">&#9888; AIR RAID — BOMBERS OVERHEAD!</div>
+    </main>
+
+    <!-- BOTTOM COMMAND DOCK -->
+    <footer id="bottomDock">
+      <div class="dock-build-row">
+        <!-- MG NEST -->
+        <button type="button" class="tac-btn tower-btn" data-type="mg">
+          <svg class="t-icon" viewBox="0 0 24 24">
+            <path d="M4 17 A8.5 8.5 0 0 1 20 17" fill="none" stroke="#8f805c" stroke-width="3.6" stroke-linecap="round"/>
+            <rect x="10.5" y="4" width="3" height="11" fill="#393e40" stroke="#121210" stroke-width="1"/>
+            <rect x="7" y="13" width="10" height="3" fill="#c59c3e" stroke="#121210" stroke-width="1"/>
+          </svg>
+          <span class="t-name stencil">MG NEST</span>
+          <span class="t-cost">$60</span>
+        </button>
+
+        <!-- FLAMER -->
+        <button type="button" class="tac-btn tower-btn" data-type="flamer">
+          <svg class="t-icon" viewBox="0 0 24 24">
+            <rect x="3.5" y="5" width="17" height="15" rx="2" fill="#573f29" stroke="#121210" stroke-width="1.3"/>
+            <rect x="6" y="11" width="4.5" height="7" rx="2" fill="#8b3424" stroke="#121210" stroke-width="1"/>
+            <rect x="13.5" y="11" width="4.5" height="7" rx="2" fill="#4b5336" stroke="#121210" stroke-width="1"/>
+            <path d="M12 3 C14 6.5 14 8.5 12 10.5 C10 8.5 10 6.5 12 3 Z" fill="#d97724"/>
+          </svg>
+          <span class="t-name stencil">FLAMER</span>
+          <span class="t-cost">$95</span>
+        </button>
+
+        <!-- AT GUN -->
+        <button type="button" class="tac-btn tower-btn" data-type="at">
+          <svg class="t-icon" viewBox="0 0 24 24">
+            <line x1="12" y1="14" x2="5.5" y2="21" stroke="#585e58" stroke-width="2.6"/>
+            <line x1="12" y1="14" x2="18.5" y2="21" stroke="#585e58" stroke-width="2.6"/>
+            <rect x="3" y="10" width="3.2" height="7" rx="1" fill="#232524" stroke="#121210" stroke-width="1"/>
+            <rect x="17.8" y="10" width="3.2" height="7" rx="1" fill="#232524" stroke="#121210" stroke-width="1"/>
+            <rect x="10.2" y="2.5" width="3.6" height="12" fill="#585e58" stroke="#121210" stroke-width="1"/>
+            <rect x="7" y="11" width="10" height="4" fill="#6b767a" stroke="#121210" stroke-width="1"/>
+          </svg>
+          <span class="t-name stencil">AT GUN</span>
+          <span class="t-cost">$130</span>
+        </button>
+
+        <!-- MORTAR PIT -->
+        <button type="button" class="tac-btn tower-btn" data-type="mortar">
+          <svg class="t-icon" viewBox="0 0 24 24">
+            <rect x="4" y="4" width="16" height="16" fill="#29231c" stroke="#573f29" stroke-width="2.8"/>
+            <circle cx="12" cy="13" r="4.5" fill="#4b5336" stroke="#121210" stroke-width="1.2"/>
+            <circle cx="12" cy="13" r="2.2" fill="#121210"/>
+            <rect x="6" y="6" width="4" height="3" fill="#8f805c" stroke="#121210" stroke-width="0.8"/>
+          </svg>
+          <span class="t-name stencil">MORTAR</span>
+          <span class="t-cost">$185</span>
+        </button>
+
+        <!-- AA GUN -->
+        <button type="button" class="tac-btn tower-btn" data-type="aa">
+          <svg class="t-icon" viewBox="0 0 24 24">
+            <line x1="4" y1="4" x2="20" y2="20" stroke="#4b5336" stroke-width="2.8"/>
+            <line x1="20" y1="4" x2="4" y2="20" stroke="#4b5336" stroke-width="2.8"/>
+            <circle cx="12" cy="12" r="5" fill="#393e40" stroke="#121210" stroke-width="1.3"/>
+            <line x1="10" y1="5" x2="10" y2="12" stroke="#c59c3e" stroke-width="1.8"/>
+            <line x1="14" y1="5" x2="14" y2="12" stroke="#c59c3e" stroke-width="1.8"/>
+          </svg>
+          <span class="t-name stencil">AA GUN</span>
+          <span class="t-cost">$110</span>
+        </button>
+
+        <!-- SNIPER WATCHTOWER -->
+        <button type="button" class="tac-btn tower-btn" data-type="sniper">
+          <svg class="t-icon" viewBox="0 0 24 24">
+            <line x1="6" y1="12" x2="4" y2="21" stroke="#573f29" stroke-width="2.2"/>
+            <line x1="18" y1="12" x2="20" y2="21" stroke="#573f29" stroke-width="2.2"/>
+            <line x1="5" y1="17" x2="19" y2="17" stroke="#573f29" stroke-width="1.5"/>
+            <rect x="5" y="6" width="14" height="7" fill="#7c5b3e" stroke="#121210" stroke-width="1.3"/>
+            <line x1="12" y1="2" x2="21" y2="6" stroke="#393e40" stroke-width="2"/>
+            <circle cx="11" cy="8.5" r="2.2" fill="#4b5336" stroke="#121210" stroke-width="0.9"/>
+          </svg>
+          <span class="t-name stencil">SNIPER</span>
+          <span class="t-cost">$145</span>
+        </button>
+      </div>
+
+      <div class="dock-action-row">
+        <button type="button" class="action-btn stencil" id="btnArtillery">ARTILLERY READY</button>
+        <button type="button" class="action-btn stencil" id="btnNextWave">NEXT WAVE</button>
+      </div>
+
+      <!-- IN-PLACE TOWER SELECTION PANEL -->
+      <div id="towerPanel">
+        <div class="tp-header">
+          <div>
+            <span class="tp-title stencil" id="tpName">MG NEST LV.1</span>
+            <span class="tp-stats" id="tpStats"> • HP 150/150 • DMG 10 • RNG 118</span>
+          </div>
+          <button type="button" class="tp-close" id="btnClosePanel">&#10005;</button>
+        </div>
+        <div class="tp-btns">
+          <button type="button" class="tp-btn" id="btnUpgrade">
+            <span>UPGRADE</span>
+            <span id="tpUpgCost">$85</span>
+          </button>
+          <button type="button" class="tp-btn" id="btnRepair">
+            <span>REPAIR</span>
+            <span id="tpRepCost">FULL</span>
+          </button>
+          <button type="button" class="tp-btn" id="btnSell">
+            <span>SELL</span>
+            <span id="tpSellVal">+$42</span>
+          </button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- SECTOR SELECT OVERLAY -->
+  <div id="sectorOverlay" class="overlay show">
+    <div class="modal-box">
+      <h1 class="game-title stencil">SKULLY'S DEFENSE</h1>
+      <div class="game-sub">1940s Campaign Edition • Gritty Dark-Comic</div>
+      <div class="sector-grid">
+        <div class="sector-card">
+          <div>
+            <div class="sec-tag">SEC 1 • 10 WAVES</div>
+            <div class="sec-name stencil">OMAHA BREACH</div>
+            <div class="sec-desc">Overcast D-Day beach. Troops storm down the Higgins boat ramp.</div>
+          </div>
+          <button type="button" class="deploy-btn stencil" data-sector="0" onclick="window.startSector(0)">DEPLOY</button>
+        </div>
+        <div class="sector-card">
+          <div>
+            <div class="sec-tag">SEC 2 • 10 WAVES</div>
+            <div class="sec-name stencil">HEDGEROW FIELD</div>
+            <div class="sec-desc">Normandy bocage hedgerows, muddy farm tracks &amp; burnt Sherman.</div>
+          </div>
+          <button type="button" class="deploy-btn stencil" data-sector="1" onclick="window.startSector(1)">DEPLOY</button>
+        </div>
+        <div class="sector-card">
+          <div>
+            <div class="sec-tag">SEC 3 • 10 WAVES</div>
+            <div class="sec-name stencil">RUINED CROSSROADS</div>
+            <div class="sec-desc">Bombed European town cobbles with dual converging flank lanes.</div>
+          </div>
+          <button type="button" class="deploy-btn stencil" data-sector="2" onclick="window.startSector(2)">DEPLOY</button>
+        </div>
+        <div class="sector-card endless-card">
+          <div>
+            <div class="sec-tag">SEC 4 • ENDLESS &#8734;</div>
+            <div class="sec-name stencil">OMAHA ENDLESS</div>
+            <div class="sec-desc">No lanes! Boats land across the whole beachhead. Hold out forever.</div>
+          </div>
+          <button type="button" class="deploy-btn stencil" data-sector="3" onclick="window.startSector(3)">DEPLOY</button>
+        </div>
+      </div>
+      <div style="font-size:10px;color:#a6a192;">Wave 7+ triggers heavy Bomber Raids every round with Air Raid Sirens. Build AA Guns &amp; Sniper Watchtowers!</div>
+    </div>
+  </div>
+
+  <!-- PAUSE OVERLAY -->
+  <div id="pauseOverlay" class="overlay">
+    <div class="modal-box">
+      <h2 class="game-title stencil">PAUSED</h2>
+      <div class="game-sub">Field Command Standing By</div>
+      <div class="modal-actions">
+        <button type="button" class="modal-btn stencil" id="btnResume">RESUME</button>
+        <button type="button" class="modal-btn sec stencil" id="btnPauseSectors">SECTORS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VICTORY OVERLAY -->
+  <div id="victoryOverlay" class="overlay">
+    <div class="modal-box">
+      <h2 class="game-title stencil" style="color:#b5cc82;">SECTOR SECURED!</h2>
+      <div class="game-sub">Landkreuzer Destroyed • HQ Held</div>
+      <div class="summary-stats">
+        <div class="sum-box"><div class="sum-lbl">WAVE</div><div class="sum-val" id="vicWave">10</div></div>
+        <div class="sum-box"><div class="sum-lbl">SCORE</div><div class="sum-val" id="vicScore">0</div></div>
+        <div class="sum-box"><div class="sum-lbl">BEST</div><div class="sum-val" id="vicBest">0</div></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="modal-btn amber stencil" id="btnContinueEndless">ENDLESS</button>
+        <button type="button" class="modal-btn sec stencil" id="btnVicSectors">SECTORS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER OVERLAY -->
+  <div id="gameOverOverlay" class="overlay">
+    <div class="modal-box">
+      <h2 class="game-title stencil" style="color:#c94b3e;">HQ OVERRUN</h2>
+      <div class="game-sub">The Line Has Fallen</div>
+      <div class="summary-stats">
+        <div class="sum-box"><div class="sum-lbl">WAVE</div><div class="sum-val" id="goWave">1</div></div>
+        <div class="sum-box"><div class="sum-lbl">SCORE</div><div class="sum-val" id="goScore">0</div></div>
+        <div class="sum-box"><div class="sum-lbl">BEST</div><div class="sum-val" id="goBest">0</div></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="modal-btn amber stencil" id="btnRetry">RETRY</button>
+        <button type="button" class="modal-btn sec stencil" id="btnGoSectors">SECTORS</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Global diagnostic error bar
+      window.onerror = function (msg, src, line, col) {
+        var bar = document.getElementById('errorBar');
+        if (bar) {
+          bar.style.display = 'block';
+          bar.textContent = 'RUNTIME ERROR: ' + msg + ' (Line ' + line + ':' + col + ')';
+        }
+        return false;
+      };
+
+      // Prevent multi-touch pinch zoom & iOS gesture zoom without blocking single-tap buttons
+      document.addEventListener('touchstart', function (e) {
+        if (e.touches && e.touches.length > 1) e.preventDefault();
+      }, { passive: false });
+      document.addEventListener('gesturestart', function (e) {
+        e.preventDefault();
+      }, { passive: false });
+
+      var WORLD_W = 600;
+      var WORLD_H = 900;
+      var HQ_POS = { x: 300, y: 74 };
+
+      // Authentic 1940s WWII Gritty Dark-Comic Palette (Zero Neon / Sci-Fi)
+      var PAL = {
+        ink: '#121210',
+        olive: '#4b5336',
+        fieldGrey: '#585e58',
+        khaki: '#8f805c',
+        timber: '#573f29',
+        concrete: '#737670',
+        gunmetal: '#393e40',
+        rust: '#6c422f',
+        brass: '#c59c3e',
+        ochre: '#c98a2c',
+        redOxide: '#8b3424',
+        flash: '#f7e5b7',
+        smoke: '#d4cfc2'
+      };
+
+      var canvas = document.getElementById('gameCanvas');
+      var ctx = canvas.getContext('2d');
+
+      // Crisp DPR Canvas Setup
+      function setupCanvasDPR() {
+        var dpr = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = WORLD_W * dpr;
+        canvas.height = WORLD_H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      setupCanvasDPR();
+      window.addEventListener('resize', setupCanvasDPR);
+
+      // Persistent Best Score
+      var BEST_KEY = 'skullys_defense_ww2_best_v4';
+      function loadBest() {
+        try { return parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0; } catch (e) { return 0; }
+      }
+      function saveBest(val) {
+        try { localStorage.setItem(BEST_KEY, String(val)); } catch (e) {}
+      }
+
+      // Procedural Web Audio Engine (WWII SFX + Authentic Civil Defense Air Raid Siren + Trench March)
+      var AudioSys = {
+        ctx: null,
+        sfxOn: true,
+        musOn: false,
+        musTimer: null,
+        musStep: 0,
+        lastSirenTime: 0,
+        ensure: function () {
+          try {
+            if (!this.ctx) {
+              var AC = window.AudioContext || window.webkitAudioContext;
+              if (AC) this.ctx = new AC();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+          } catch (e) {}
+        },
+        tone: function (f1, f2, dur, type, vol) {
+          if (!this.sfxOn) return;
+          try {
+            this.ensure();
+            if (!this.ctx) return;
+            var now = this.ctx.currentTime;
+            var osc = this.ctx.createOscillator();
+            var g = this.ctx.createGain();
+            osc.type = type || 'sawtooth';
+            osc.frequency.setValueAtTime(f1, now);
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, f2), now + dur);
+            g.gain.setValueAtTime(vol || 0.1, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            osc.connect(g);
+            g.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + dur + 0.02);
+          } catch (e) {}
+        },
+        noise: function (dur, freq, vol) {
+          if (!this.sfxOn) return;
+          try {
+            this.ensure();
+            if (!this.ctx) return;
+            var now = this.ctx.currentTime;
+            var len = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
+            var buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+            var data = buf.getChannelData(0);
+            for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+            var src = this.ctx.createBufferSource();
+            src.buffer = buf;
+            var flt = this.ctx.createBiquadFilter();
+            flt.type = 'lowpass';
+            flt.frequency.setValueAtTime(freq || 1200, now);
+            var g = this.ctx.createGain();
+            g.gain.setValueAtTime(vol || 0.08, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            src.connect(flt);
+            flt.connect(g);
+            g.connect(this.ctx.destination);
+            src.start(now);
+          } catch (e) {}
+        },
+        // Authentic 1940s WWII Dual-Port Rotor Air Raid Siren
+        playAirRaidSiren: function () {
+          if (!this.sfxOn || state.paused) return;
+          var nowMs = Date.now();
+          if (nowMs - this.lastSirenTime < 5500) return; // prevent harsh overlap
+          this.lastSirenTime = nowMs;
+          try {
+            this.ensure();
+            if (!this.ctx) return;
+            var now = this.ctx.currentTime;
+            var osc1 = this.ctx.createOscillator();
+            var osc2 = this.ctx.createOscillator();
+            var filter = this.ctx.createBiquadFilter();
+            var gain = this.ctx.createGain();
+
+            osc1.type = 'sawtooth';
+            osc2.type = 'sawtooth';
+
+            // Dual-port rotor harmonic ratio (~1.25x major third)
+            osc1.frequency.setValueAtTime(240, now);
+            osc1.frequency.exponentialRampToValueAtTime(620, now + 2.1);
+            osc1.frequency.setValueAtTime(620, now + 2.55);
+            osc1.frequency.exponentialRampToValueAtTime(220, now + 4.85);
+
+            osc2.frequency.setValueAtTime(240 * 1.25, now);
+            osc2.frequency.exponentialRampToValueAtTime(620 * 1.25, now + 2.1);
+            osc2.frequency.setValueAtTime(620 * 1.25, now + 2.55);
+            osc2.frequency.exponentialRampToValueAtTime(220 * 1.25, now + 4.85);
+
+            // Warm vintage horn bandpass filter
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(850, now);
+            filter.frequency.linearRampToValueAtTime(1150, now + 2.1);
+            filter.frequency.linearRampToValueAtTime(750, now + 4.85);
+            filter.Q.setValueAtTime(2.2, now);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.095, now + 0.45);
+            gain.gain.setValueAtTime(0.09, now + 2.6);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 4.95);
+
+            osc1.connect(filter);
+            osc2.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+
+            osc1.start(now);
+            osc2.start(now);
+            osc1.stop(now + 5.0);
+            osc2.stop(now + 5.0);
+          } catch (e) {}
+        },
+        mg: function () { this.noise(0.045, 2100, 0.055); this.tone(235, 110, 0.04, 'square', 0.04); },
+        flamer: function () { this.noise(0.11, 820, 0.05); },
+        at: function () {
+          this.tone(88, 24, 0.38, 'sine', 0.25);
+          this.tone(112, 32, 0.24, 'triangle', 0.14);
+          this.noise(0.28, 390, 0.14);
+        },
+        sniper: function () {
+          // Sharp bolt-action rifle crack + mechanical bolt cycle click
+          this.noise(0.075, 3200, 0.16);
+          this.tone(720, 140, 0.11, 'sawtooth', 0.12);
+          setTimeout(function () { AudioSys.tone(1180, 780, 0.032, 'square', 0.045); }, 260);
+          setTimeout(function () { AudioSys.tone(880, 1340, 0.036, 'square', 0.045); }, 345);
+        },
+        mortar: function () { this.tone(135, 44, 0.22, 'triangle', 0.12); this.noise(0.15, 600, 0.08); },
+        flak: function () { this.tone(210, 62, 0.14, 'sawtooth', 0.1); this.noise(0.12, 1280, 0.09); },
+        artillery: function () { this.tone(80, 24, 0.42, 'sine', 0.26); this.noise(0.35, 480, 0.17); },
+        boom: function () { this.tone(86, 25, 0.3, 'sine', 0.17); this.noise(0.26, 540, 0.13); },
+        whistle: function () { this.tone(1320, 380, 0.44, 'sine', 0.04); },
+        hqHit: function () { this.tone(120, 40, 0.35, 'sawtooth', 0.18); this.noise(0.22, 480, 0.12); },
+        click: function () { this.tone(500, 350, 0.04, 'triangle', 0.05); },
+        upgrade: function () {
+          this.tone(330, 500, 0.09, 'triangle', 0.08);
+          setTimeout(function () { AudioSys.tone(500, 700, 0.12, 'triangle', 0.08); }, 85);
+        },
+        startMusic: function () {
+          try {
+            if (this.musTimer) return;
+            this.ensure();
+            var bassLine = [110, 110, 130.8, 110, 98, 98, 110, 82.4];
+            var self = this;
+            this.musTimer = setInterval(function () {
+              if (!self.musOn || state.paused || state.screen !== 'playing') return;
+              try {
+                self.ensure();
+                if (!self.ctx) return;
+                var now = self.ctx.currentTime;
+                var step = self.musStep++ % 8;
+                if (step % 2 === 1) {
+                  var len = Math.floor(self.ctx.sampleRate * 0.05);
+                  var buf = self.ctx.createBuffer(1, len, self.ctx.sampleRate);
+                  var d = buf.getChannelData(0);
+                  for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+                  var src = self.ctx.createBufferSource();
+                  src.buffer = buf;
+                  var g = self.ctx.createGain();
+                  g.gain.setValueAtTime(0.028, now);
+                  g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+                  src.connect(g);
+                  g.connect(self.ctx.destination);
+                  src.start(now);
+                }
+                var osc = self.ctx.createOscillator();
+                var bg = self.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(bassLine[step], now);
+                bg.gain.setValueAtTime(0.055, now);
+                bg.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+                osc.connect(bg);
+                bg.connect(self.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.25);
+              } catch (e) {}
+            }, 280);
+          } catch (e) {}
+        },
+        stopMusic: function () {
+          if (this.musTimer) { clearInterval(this.musTimer); this.musTimer = null; }
+        }
+      };
+
+      // 6 Distinct 1940s WWII Defenses (HARDCORE balance)
+      var TOWER_DEFS = {
+        mg: {
+          name: 'MG NEST', short: 'MG', cost: 60, radius: 20, accent: PAL.brass,
+          levels: [
+            { dmg: 10, range: 118, rof: 2.9, speed: 700, cost: 0 },
+            { dmg: 15, range: 134, rof: 3.45, speed: 740, cost: 85 },
+            { dmg: 22, range: 152, rof: 4.1, speed: 780, cost: 130 }
+          ]
+        },
+        flamer: {
+          name: 'FLAMER', short: 'FLM', cost: 95, radius: 21, accent: PAL.redOxide,
+          levels: [
+            { dmg: 24, range: 88, cone: 0.62, rof: 5.0, slow: 0.3, burnDps: 9, cost: 0 },
+            { dmg: 36, range: 102, cone: 0.72, rof: 5.6, slow: 0.38, burnDps: 14, cost: 125 },
+            { dmg: 54, range: 116, cone: 0.82, rof: 6.2, slow: 0.46, burnDps: 21, cost: 185 }
+          ]
+        },
+        at: {
+          name: 'AT GUN', short: 'AT', cost: 130, radius: 24, accent: PAL.fieldGrey,
+          levels: [
+            { dmg: 76, range: 162, rof: 0.72, speed: 780, cost: 0 },
+            { dmg: 122, range: 184, rof: 0.86, speed: 820, cost: 170 },
+            { dmg: 187, range: 208, rof: 1.02, speed: 860, cost: 245 }
+          ]
+        },
+        mortar: {
+          name: 'MORTAR', short: 'MRT', cost: 185, radius: 25, accent: PAL.khaki,
+          levels: [
+            { dmg: 58, range: 178, rof: 0.48, splash: 68, cost: 0 },
+            { dmg: 92, range: 204, rof: 0.58, splash: 82, cost: 230 },
+            { dmg: 140, range: 232, rof: 0.68, splash: 98, cost: 320 }
+          ]
+        },
+        aa: {
+          name: 'AA GUN', short: 'AA', cost: 110, radius: 23, accent: PAL.olive,
+          levels: [
+            { dmg: 48, groundDmg: 9, range: 185, rof: 1.4, speed: 800, splash: 42, cost: 0 },
+            { dmg: 76, groundDmg: 14, range: 215, rof: 1.8, speed: 840, splash: 52, cost: 140 },
+            { dmg: 118, groundDmg: 20, range: 250, rof: 2.35, speed: 880, splash: 64, cost: 200 }
+          ]
+        },
+        sniper: {
+          name: 'SNIPER TOWER', short: 'SNPR', cost: 145, radius: 22, accent: PAL.timber,
+          levels: [
+            { dmg: 48, range: 255, rof: 1 / 2.45, speed: 1300, cost: 0 },
+            { dmg: 76, range: 305, rof: 1 / 2.1, speed: 1400, cost: 165 },
+            { dmg: 118, range: 360, rof: 1 / 1.8, speed: 1500, cost: 235 }
+          ]
+        }
+      };
+
+      function getTowerMaxHp(type, level) {
+        if (type === 'sniper') return [120, 165, 225][Math.max(0, Math.min(2, level - 1))];
+        var base = type === 'mortar' ? 210 : (type === 'at' ? 190 : (type === 'aa' ? 185 : (type === 'flamer' ? 170 : 150)));
+        return Math.round(base * (1 + (level - 1) * 0.45));
+      }
+
+      // 4 Sectors
+      var SECTORS = [
+        {
+          id: 0, name: 'OMAHA BREACH', endless: false, startCash: 250,
+          lanes: [
+            [[300, 856], [300, 725], [140, 650], [140, 505], [455, 435], [455, 275], [300, 210], [300, 108]]
+          ],
+          roadWidth: 46
+        },
+        {
+          id: 1, name: 'HEDGEROW FIELD', endless: false, startCash: 265,
+          lanes: [
+            [[145, 890], [145, 680], [275, 575], [120, 445], [120, 285], [300, 195], [300, 108]],
+            [[455, 890], [455, 680], [325, 575], [480, 445], [480, 285], [300, 195], [300, 108]]
+          ],
+          roadWidth: 42
+        },
+        {
+          id: 2, name: 'RUINED CROSSROADS', endless: false, startCash: 280,
+          lanes: [
+            [[110, 890], [110, 580], [300, 480], [470, 380], [470, 220], [300, 155], [300, 108]],
+            [[490, 890], [490, 580], [300, 480], [130, 380], [130, 220], [300, 155], [300, 108]]
+          ],
+          roadWidth: 42
+        },
+        {
+          id: 3, name: 'OMAHA ENDLESS', endless: true, startCash: 310,
+          lanes: [],
+          roadWidth: 0
+        }
+      ];
+
+      // 5 Ground Enemy Classes (+ Bombers = 6 total)
+      var ENEMY_DEFS = {
+        grunt: { hp: 52, spd: 56, r: 10, reward: 12, pts: 40, hqDmg: 1, armor: 0 },
+        scout: { hp: 36, spd: 94, r: 9, reward: 14, pts: 55, hqDmg: 1, armor: 0 },
+        heavy: { hp: 165, spd: 37, r: 14, reward: 26, pts: 115, hqDmg: 2, armor: 0.35 },
+        tank: { hp: 340, spd: 40, r: 18, reward: 50, pts: 220, hqDmg: 3, armor: 0.48 },
+        boss: { hp: 1720, spd: 25, r: 30, reward: 190, pts: 1050, hqDmg: 6, armor: 0.52, splits: true }
+      };
+
+      // Game State
+      var state = {
+        screen: 'sectors',
+        sectorIdx: 0,
+        endless: false,
+        wave: 1,
+        maxWaves: 10,
+        cash: 250,
+        score: 0,
+        best: loadBest(),
+        hqHp: 15,
+        hqMaxHp: 15,
+        speed: 1,
+        paused: false,
+        time: 0,
+        shake: 0,
+        hqHitTimer: 0,
+        selectedBuild: null,
+        pendingPlacement: null,
+        draggingBlueprint: false,
+        selectedTowerId: null,
+        artTargeting: false,
+        artCd: 0,
+        artMaxCd: 24,
+        spawning: false,
+        spawnQueue: [],
+        spawnTimer: 0,
+        waveCooldown: 0,
+        sirenLoopTimer: 0,
+        suppressNextClick: 0,
+        boats: [],
+        hqGun: { aimAngle: Math.PI / 2, shotsLeft: 0, shotTimer: 0, targetX: 300, targetY: 450, recoilL: 0, recoilR: 0, muzzleL: 0, muzzleR: 0 }
+      };
+
+      var nextId = 1;
+      var towers = [];
+      var enemies = [];
+      var bombers = [];
+      var bombs = [];
+      var flakPuffs = [];
+      var projectiles = [];
+      var sniperTrails = [];
+      var hqShells = [];
+      var particles = [];
+      var craters = [];
+      var floats = [];
+      var ashMotes = [];
+
+      for (var am = 0; am < 32; am++) {
+        ashMotes.push({
+          x: Math.random() * WORLD_W,
+          y: Math.random() * WORLD_H,
+          vx: 8 + Math.random() * 14,
+          vy: -5 + Math.random() * 10,
+          r: 1 + Math.random() * 1.8,
+          ember: Math.random() < 0.22
+        });
+      }
+
+      // Utility Math
+      function distToSegSq(px, py, x1, y1, x2, y2) {
+        var dx = x2 - x1;
+        var dy = y2 - y1;
+        var lenSq = dx * dx + dy * dy;
+        if (lenSq === 0) return (px - x1) * (px - x1) + (py - y1) * (py - y1);
+        var t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+        var cx = x1 + t * dx;
+        var cy = y1 + t * dy;
+        return (px - cx) * (px - cx) + (py - cy) * (py - cy);
+      }
+
+      function addFloat(x, y, text, color, size) {
+        floats.push({ x: x, y: y, text: text, color: color || '#f3ecd9', size: size || 13, life: 0.9, maxLife: 0.9 });
+      }
+
+      function spawnBurst(x, y, color, count, speed) {
+        for (var i = 0; i < count; i++) {
+          var a = Math.random() * Math.PI * 2;
+          var sp = (0.3 + Math.random() * 0.7) * (speed || 90);
+          particles.push({
+            x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+            r: 2 + Math.random() * 3.5, color: color, life: 0.35 + Math.random() * 0.3, maxLife: 0.65
+          });
+        }
+      }
+
+      // Placement Validation & Smart Snap-Assist
+      function isValidPlacement(x, y, type) {
+        var def = TOWER_DEFS[type];
+        if (!def) return false;
+        var sec = SECTORS[state.sectorIdx] || SECTORS[0];
+        var pad = def.radius + 4;
+        if (x < pad || x > WORLD_W - pad) return false;
+        if (sec.endless) {
+          if (y < 135 || y > 740) return false;
+        } else {
+          if (y < 125 || y > 815) return false;
+        }
+        if (Math.hypot(x - HQ_POS.x, y - HQ_POS.y) < 76 + def.radius) return false;
+
+        if (sec.lanes && sec.lanes.length > 0) {
+          var laneClear = sec.roadWidth * 0.5 + def.radius + 3;
+          var laneClearSq = laneClear * laneClear;
+          for (var li = 0; li < sec.lanes.length; li++) {
+            var lane = sec.lanes[li];
+            if (!lane || lane.length < 2) continue;
+            for (var pi = 0; pi < lane.length - 1; pi++) {
+              var p1 = lane[pi];
+              var p2 = lane[pi + 1];
+              if (!p1 || !p2) continue;
+              if (distToSegSq(x, y, p1[0], p1[1], p2[0], p2[1]) < laneClearSq) return false;
+            }
+          }
+        }
+
+        for (var ti = 0; ti < towers.length; ti++) {
+          var t = towers[ti];
+          if (Math.hypot(x - t.x, y - t.y) < t.radius + def.radius + 5) return false;
+        }
+        return true;
+      }
+
+      function findNearestValidPlacement(x, y, type) {
+        if (isValidPlacement(x, y, type)) return { x: x, y: y, valid: true };
+        for (var dist = 8; dist <= 34; dist += 6) {
+          for (var a = 0; a < 12; a++) {
+            var ang = (a / 12) * Math.PI * 2;
+            var nx = x + Math.cos(ang) * dist;
+            var ny = y + Math.sin(ang) * dist;
+            if (isValidPlacement(nx, ny, type)) return { x: nx, y: ny, valid: true };
+          }
+        }
+        return { x: x, y: y, valid: false };
+      }
+
+      function getBlueprintButtons(bp) {
+        var offsetY = bp.y > 190 ? -56 : 56;
+        var bx = Math.max(76, Math.min(WORLD_W - 76, bp.x));
+        var by = Math.max(54, Math.min(WORLD_H - 54, bp.y + offsetY));
+        return {
+          cancel: { x: bx - 44, y: by, r: 28 },
+          confirm: { x: bx + 44, y: by, r: 28 }
+        };
+      }
+
+      // Wave & Heavy Bomber Squadron Builder
+      function spawnBomberSquadron(count) {
+        AudioSys.playAirRaidSiren();
+        state.sirenLoopTimer = 6.5;
+
+        var baseFromLeft = (state.wave % 2 === 1);
+        for (var i = 0; i < count; i++) {
+          var fromLeft = count >= 6 ? (i % 3 !== 2 ? baseFromLeft : !baseFromLeft) : baseFromLeft;
+          var wingIdx = Math.floor(i / 2);
+          var sideSign = (i % 2 === 0) ? -1 : 1;
+          var staggerX = wingIdx * 78 + (i % 2) * 32;
+          var startX = fromLeft ? (-75 - staggerX) : (WORLD_W + 75 + staggerX);
+          var targetY = Math.max(170, Math.min(720, 420 + sideSign * (45 + wingIdx * 50) + (Math.random() - 0.5) * 30));
+          var hp = Math.round(290 * (state.wave > 10 ? 1 + (state.wave - 10) * 0.14 : 1));
+          bombers.push({
+            id: nextId++,
+            x: startX,
+            y: targetY,
+            vx: fromLeft ? (72 + Math.random() * 14) : -(72 + Math.random() * 14),
+            vy: (Math.random() - 0.5) * 10,
+            angle: fromLeft ? 0 : Math.PI,
+            hp: hp,
+            maxHp: hp,
+            r: 30,
+            bombsLeft: 2 + (Math.random() < 0.45 ? 1 : 0),
+            dropCd: 0.65 + Math.random() * 0.75,
+            propPhase: Math.random() * Math.PI * 2,
+            flash: 0,
+            reward: 55,
+            pts: 240
+          });
+        }
+      }
+
+      function buildWaveQueue(waveNum) {
+        var q = [];
+        var sec = SECTORS[state.sectorIdx] || SECTORS[0];
+        var laneCount = (sec.lanes && sec.lanes.length > 0) ? sec.lanes.length : 1;
+        var total = 8 + waveNum * 4;
+        for (var i = 0; i < total; i++) {
+          var t = 'grunt';
+          var roll = Math.random();
+          if (waveNum >= 2 && roll < 0.30) t = 'scout';
+          if (waveNum >= 3 && roll > 0.70) t = 'heavy';
+          if (waveNum >= 5 && roll > 0.85) t = 'tank';
+          q.push({ type: t, laneIdx: i % laneCount, delay: Math.max(0.26, 0.88 - waveNum * 0.04) });
+        }
+        if (waveNum % 10 === 0) {
+          q.push({ type: 'boss', laneIdx: 0, delay: 1.4 });
+        }
+        if (waveNum >= 7) {
+          var bCount = state.endless
+            ? Math.min(12, 3 + (waveNum - 7))
+            : (waveNum === 7 ? 3 : (waveNum === 8 ? 4 : (waveNum === 9 ? 5 : 6)));
+          spawnBomberSquadron(bCount);
+        }
+        return q;
+      }
+
+      function spawnEnemy(type, laneIdx, customX, customY) {
+        var def = ENEMY_DEFS[type] || ENEMY_DEFS.grunt;
+        var sec = SECTORS[state.sectorIdx] || SECTORS[0];
+        var scale = 1 + (state.wave - 1) * 0.16 + (state.wave > 10 ? (state.wave - 10) * 0.14 : 0);
+        var hp = Math.round(def.hp * scale);
+
+        var baseObj = {
+          id: nextId++,
+          type: type,
+          hp: hp,
+          maxHp: hp,
+          spd: def.spd,
+          r: def.r,
+          reward: def.reward,
+          pts: def.pts,
+          hqDmg: def.hqDmg,
+          armor: def.armor,
+          splits: !!def.splits,
+          angle: -Math.PI / 2,
+          walkPhase: Math.random() * Math.PI * 2,
+          smokeTimer: 0,
+          prog: 0,
+          slowTimer: 0,
+          burnTimer: 0,
+          burnDps: 0,
+          flash: 0
+        };
+
+        if (sec.endless || !sec.lanes || sec.lanes.length === 0) {
+          baseObj.x = (typeof customX === 'number') ? customX : (70 + Math.random() * 460);
+          baseObj.y = (typeof customY === 'number') ? customY : 785;
+          baseObj.freeRoam = true;
+          baseObj.weavePhase = Math.random() * Math.PI * 2;
+          enemies.push(baseObj);
+          return;
+        }
+
+        var safeIdx = Math.max(0, Math.min(sec.lanes.length - 1, laneIdx || 0));
+        var lane = sec.lanes[safeIdx];
+        if (!lane || lane.length === 0 || !lane[0]) return;
+        baseObj.laneIdx = safeIdx;
+        baseObj.wpIdx = 1;
+        baseObj.x = (typeof customX === 'number') ? customX : lane[0][0];
+        baseObj.y = (typeof customY === 'number') ? customY : lane[0][1];
+        baseObj.freeRoam = false;
+        enemies.push(baseObj);
+      }
+
+      function spawnLandingBoat(squadTypes) {
+        var bx = 72 + Math.random() * 456;
+        state.boats.push({
+          x: bx,
+          y: 945,
+          targetY: 808 + Math.random() * 14,
+          phase: 'in',
+          timer: 0,
+          ramp: 0,
+          squad: squadTypes.slice(),
+          dropTimer: 0.2
+        });
+      }
+
+      function startNextWave() {
+        if (state.spawning || state.screen !== 'playing') return;
+        AudioSys.click();
+        state.spawnQueue = buildWaveQueue(state.wave);
+        state.spawning = true;
+        state.spawnTimer = 0.2;
+        updateUI();
+      }
+
+      // Global Sector Deployment
+      window.startSector = function (idx) {
+        AudioSys.ensure();
+        AudioSys.click();
+        var sec = SECTORS[idx] || SECTORS[0];
+        state.screen = 'playing';
+        state.sectorIdx = sec.id;
+        state.endless = !!sec.endless;
+        state.wave = 1;
+        state.maxWaves = sec.endless ? Infinity : 10;
+        state.cash = sec.startCash;
+        state.score = 0;
+        state.hqHp = 15;
+        state.hqMaxHp = 15;
+        state.paused = false;
+        state.speed = 1;
+        state.shake = 0;
+        state.hqHitTimer = 0;
+        state.selectedBuild = null;
+        state.pendingPlacement = null;
+        state.draggingBlueprint = false;
+        state.selectedTowerId = null;
+        state.artTargeting = false;
+        state.artCd = 0;
+        state.spawning = false;
+        state.spawnQueue = [];
+        state.spawnTimer = 0;
+        state.waveCooldown = 1.5;
+        state.sirenLoopTimer = 0;
+        state.boats = [];
+        state.hqGun.shotsLeft = 0;
+        state.hqGun.aimAngle = Math.PI / 2;
+
+        towers = [];
+        enemies = [];
+        bombers = [];
+        bombs = [];
+        flakPuffs = [];
+        projectiles = [];
+        sniperTrails = [];
+        hqShells = [];
+        particles = [];
+        craters = [];
+        floats = [];
+
+        hideAllOverlays();
+        var banner = document.getElementById('airRaidBanner');
+        if (banner) banner.style.display = 'none';
+        if (AudioSys.musOn) AudioSys.startMusic();
+        updateUI();
+      };
+
+      function hideAllOverlays() {
+        ['sectorOverlay', 'pauseOverlay', 'victoryOverlay', 'gameOverOverlay'].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) el.classList.remove('show');
+        });
+      }
+
+      function showOverlay(id) {
+        hideAllOverlays();
+        var el = document.getElementById(id);
+        if (el) el.classList.add('show');
+      }
+
+      // Damage & Kills
+      function damageEnemy(e, dmg, ignoreArmor) {
+        if (!e || e.hp <= 0) return;
+        var mult = ignoreArmor ? 1 : (1 - (e.armor || 0));
+        var actual = Math.max(1, dmg * mult);
+        e.hp -= actual;
+        e.flash = 0.12;
+        if (e.hp <= 0) {
+          state.cash += e.reward;
+          state.score += e.pts;
+          if (state.score > state.best) {
+            state.best = state.score;
+            saveBest(state.best);
+          }
+          var burstCol = (e.type === 'tank' || e.type === 'boss') ? '#c96a24' : '#cfc9b8';
+          spawnBurst(e.x, e.y, burstCol, e.splits ? 22 : 8, e.splits ? 135 : 80);
+          addFloat(e.x, e.y - 10, '+$' + e.reward, '#b5cc82', 12);
+          if (e.splits) {
+            AudioSys.boom();
+            state.shake = 12;
+            spawnEnemy('tank', e.laneIdx || 0, e.x - 18, e.y);
+            spawnEnemy('heavy', e.laneIdx || 0, e.x + 18, e.y - 10);
+            spawnEnemy('heavy', e.laneIdx || 0, e.x, e.y + 18);
+          }
+          updateUI();
+        }
+      }
+
+      function damageTower(t, dmg) {
+        if (!t || t.hp <= 0) return;
+        t.hp -= dmg;
+        t.flash = 0.2;
+        addFloat(t.x, t.y - 14, '-' + Math.round(dmg), '#d96659', 12);
+        if (t.hp <= 0) {
+          AudioSys.boom();
+          state.shake = 8;
+          spawnBurst(t.x, t.y, '#c96a24', 16, 120);
+          craters.push({ x: t.x, y: t.y, r: t.radius + 6 });
+          if (state.selectedTowerId === t.id) state.selectedTowerId = null;
+          towers = towers.filter(function (tw) { return tw.id !== t.id; });
+          updateUI();
+        }
+      }
+
+      // Targeting Helpers
+      function findTarget(t, range) {
+        var best = null;
+        var bestProg = -1;
+        var rSq = range * range;
+        for (var i = 0; i < enemies.length; i++) {
+          var e = enemies[i];
+          if (e.hp <= 0) continue;
+          var dx = e.x - t.x;
+          var dy = e.y - t.y;
+          if (dx * dx + dy * dy <= rSq && e.prog > bestProg) {
+            bestProg = e.prog;
+            best = e;
+          }
+        }
+        return best;
+      }
+
+      function findSniperTarget(t, range) {
+        var best = null;
+        var bestScore = -1;
+        var rSq = range * range;
+        for (var i = 0; i < enemies.length; i++) {
+          var e = enemies[i];
+          if (e.hp <= 0) continue;
+          var dx = e.x - t.x;
+          var dy = e.y - t.y;
+          if (dx * dx + dy * dy <= rSq) {
+            var sc = e.maxHp * 10 + e.prog;
+            if (sc > bestScore) { bestScore = sc; best = e; }
+          }
+        }
+        return best;
+      }
+
+      function findBomberTarget(t, range) {
+        var best = null;
+        var bestDist = Infinity;
+        var rSq = range * range;
+        for (var i = 0; i < bombers.length; i++) {
+          var b = bombers[i];
+          if (b.hp <= 0) continue;
+          var dSq = (b.x - t.x) * (b.x - t.x) + (b.y - t.y) * (b.y - t.y);
+          if (dSq <= rSq && dSq < bestDist) { bestDist = dSq; best = b; }
+        }
+        return best;
+      }
+
+      // Simulation Update
+      function updateSim(dt) {
+        state.time += dt;
+        if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 26);
+        if (state.hqHitTimer > 0) state.hqHitTimer = Math.max(0, state.hqHitTimer - dt);
+        if (state.artCd > 0) {
+          state.artCd = Math.max(0, state.artCd - dt);
+          if (state.artCd === 0) updateUI();
+        }
+
+        // Air Raid Banner & Follow-up Siren while Bombers are actively overhead
+        var bannerEl = document.getElementById('airRaidBanner');
+        if (bombers.length > 0) {
+          if (bannerEl) bannerEl.style.display = 'block';
+          state.sirenLoopTimer -= dt;
+          if (state.sirenLoopTimer <= 0) {
+            AudioSys.playAirRaidSiren();
+            state.sirenLoopTimer = 6.5;
+          }
+        } else {
+          if (bannerEl) bannerEl.style.display = 'none';
+        }
+
+        // Ambient ash
+        for (var ai = 0; ai < ashMotes.length; ai++) {
+          var m = ashMotes[ai];
+          m.x += m.vx * dt;
+          m.y += m.vy * dt;
+          if (m.x > WORLD_W + 10) m.x = -10;
+          if (m.y < -10) m.y = WORLD_H + 10;
+          if (m.y > WORLD_H + 10) m.y = -10;
+        }
+
+        // Wave Spawning
+        var sec = SECTORS[state.sectorIdx] || SECTORS[0];
+        if (state.spawning) {
+          state.spawnTimer -= dt;
+          if (state.spawnTimer <= 0 && state.spawnQueue.length > 0) {
+            if (sec.endless) {
+              var batch = [];
+              var count = Math.min(4, state.spawnQueue.length);
+              for (var bi = 0; bi < count; bi++) batch.push(state.spawnQueue.shift().type);
+              spawnLandingBoat(batch);
+              state.spawnTimer = 1.65;
+            } else {
+              var next = state.spawnQueue.shift();
+              spawnEnemy(next.type, next.laneIdx);
+              state.spawnTimer = next.delay;
+            }
+          }
+          if (state.spawnQueue.length === 0 && enemies.length === 0 && bombers.length === 0 && state.boats.length === 0) {
+            state.spawning = false;
+            var bonus = 45 + state.wave * 10;
+            state.cash += bonus;
+            state.score += 150 + state.wave * 25;
+            if (state.score > state.best) {
+              state.best = state.score;
+              saveBest(state.best);
+            }
+            addFloat(HQ_POS.x, HQ_POS.y + 42, 'WAVE CLEAR +$' + bonus, PAL.brass, 15);
+            if (!state.endless && state.wave >= state.maxWaves) {
+              state.screen = 'victory';
+              document.getElementById('vicWave').textContent = state.wave;
+              document.getElementById('vicScore').textContent = state.score;
+              document.getElementById('vicBest').textContent = state.best;
+              showOverlay('victoryOverlay');
+            } else {
+              state.wave++;
+              state.waveCooldown = 3.2;
+            }
+            updateUI();
+          }
+        } else if (state.waveCooldown > 0) {
+          state.waveCooldown -= dt;
+          if (state.waveCooldown <= 0) startNextWave();
+        }
+
+        // SEC 4 Boats
+        for (var bti = state.boats.length - 1; bti >= 0; bti--) {
+          var bt = state.boats[bti];
+          if (bt.phase === 'in') {
+            bt.y -= 58 * dt;
+            if (bt.y <= bt.targetY) { bt.y = bt.targetY; bt.phase = 'unload'; bt.ramp = 1; }
+          } else if (bt.phase === 'unload') {
+            bt.dropTimer -= dt;
+            if (bt.dropTimer <= 0 && bt.squad.length > 0) {
+              var eType = bt.squad.shift();
+              spawnEnemy(eType, 0, bt.x + (Math.random() - 0.5) * 18, bt.y - 34);
+              bt.dropTimer = 0.42;
+            }
+            if (bt.squad.length === 0) {
+              bt.timer += dt;
+              if (bt.timer > 0.7) { bt.phase = 'out'; bt.ramp = 0; }
+            }
+          } else {
+            bt.y += 46 * dt;
+            if (bt.y > WORLD_H + 85) state.boats.splice(bti, 1);
+          }
+        }
+
+        // HQ Twin Artillery Guns
+        var hg = state.hqGun;
+        if (hg.recoilL > 0) hg.recoilL = Math.max(0, hg.recoilL - dt * 5);
+        if (hg.recoilR > 0) hg.recoilR = Math.max(0, hg.recoilR - dt * 5);
+        if (hg.muzzleL > 0) hg.muzzleL = Math.max(0, hg.muzzleL - dt * 8);
+        if (hg.muzzleR > 0) hg.muzzleR = Math.max(0, hg.muzzleR - dt * 8);
+        if (hg.shotsLeft > 0) {
+          hg.shotTimer -= dt;
+          if (hg.shotTimer <= 0) {
+            var isLeft = hg.shotsLeft % 2 === 0;
+            hg.shotsLeft--;
+            hg.shotTimer = 0.16;
+            if (isLeft) { hg.recoilL = 1; hg.muzzleL = 1; } else { hg.recoilR = 1; hg.muzzleR = 1; }
+            AudioSys.artillery();
+            AudioSys.whistle();
+            hqShells.push({
+              sx: HQ_POS.x + (isLeft ? -22 : 22), sy: HQ_POS.y + 8,
+              tx: hg.targetX + (Math.random() - 0.5) * 76, ty: hg.targetY + (Math.random() - 0.5) * 76,
+              t: 0, dur: 0.72, dmg: 185, splash: 82
+            });
+          }
+        }
+
+        for (var hsi = hqShells.length - 1; hsi >= 0; hsi--) {
+          var sh = hqShells[hsi];
+          sh.t += dt / sh.dur;
+          if (sh.t >= 1) {
+            AudioSys.boom();
+            state.shake = Math.max(state.shake, 9);
+            craters.push({ x: sh.tx, y: sh.ty, r: 22 });
+            if (craters.length > 35) craters.shift();
+            spawnBurst(sh.tx, sh.ty, '#c96a24', 16, 130);
+            spawnBurst(sh.tx, sh.ty, '#262624', 10, 75);
+            for (var ei = enemies.length - 1; ei >= 0; ei--) {
+              var ee = enemies[ei];
+              if (Math.hypot(ee.x - sh.tx, ee.y - sh.ty) <= sh.splash + ee.r) damageEnemy(ee, sh.dmg, true);
+            }
+            hqShells.splice(hsi, 1);
+          }
+        }
+
+        // Update Enemies
+        for (var i = enemies.length - 1; i >= 0; i--) {
+          var e = enemies[i];
+          if (e.hp <= 0) { enemies.splice(i, 1); continue; }
+          if (e.flash > 0) e.flash -= dt;
+          if (e.slowTimer > 0) e.slowTimer -= dt;
+          if (e.burnTimer > 0) {
+            e.burnTimer -= dt;
+            damageEnemy(e, e.burnDps * dt, true);
+            if (e.hp <= 0) { enemies.splice(i, 1); continue; }
+          }
+
+          var curSpd = e.spd * (e.slowTimer > 0 ? 0.62 : 1);
+          var prevX = e.x, prevY = e.y;
+          e.walkPhase += dt * (e.type === 'scout' ? 16 : (e.type === 'heavy' ? 6 : 10));
+
+          if (e.freeRoam) {
+            e.weavePhase += dt * 2.2;
+            var dx = HQ_POS.x - e.x;
+            var dy = HQ_POS.y - e.y;
+            var d = Math.hypot(dx, dy) || 1;
+            var weave = d > 130 ? Math.sin(e.weavePhase) * 24 : 0;
+            e.x += ((dx / d) * curSpd + weave) * dt;
+            e.y += (dy / d) * curSpd * dt;
+            e.x = Math.max(24, Math.min(WORLD_W - 24, e.x));
+            e.prog += curSpd * dt;
+            if (d < 42) { hitHq(e.hqDmg); enemies.splice(i, 1); continue; }
+          } else {
+            var lane = (sec.lanes && sec.lanes[e.laneIdx]) ? sec.lanes[e.laneIdx] : null;
+            if (!lane || e.wpIdx >= lane.length) { hitHq(e.hqDmg); enemies.splice(i, 1); continue; }
+            var wp = lane[e.wpIdx];
+            if (!wp) { hitHq(e.hqDmg); enemies.splice(i, 1); continue; }
+            var ldx = wp[0] - e.x;
+            var ldy = wp[1] - e.y;
+            var ld = Math.hypot(ldx, ldy);
+            if (ld <= curSpd * dt + 2) {
+              e.x = wp[0]; e.y = wp[1]; e.wpIdx++;
+            } else {
+              e.x += (ldx / ld) * curSpd * dt;
+              e.y += (ldy / ld) * curSpd * dt;
+            }
+            e.prog += curSpd * dt;
+          }
+
+          var mvx = e.x - prevX, mvy = e.y - prevY;
+          if (mvx * mvx + mvy * mvy > 0.01) e.angle = Math.atan2(mvy, mvx);
+
+          // Scout dust puffs & Tank/Boss dark diesel exhaust smoke
+          e.smokeTimer -= dt;
+          if (e.smokeTimer <= 0) {
+            if (e.type === 'scout') {
+              e.smokeTimer = 0.14;
+              particles.push({
+                x: e.x - Math.cos(e.angle) * 8, y: e.y - Math.sin(e.angle) * 8,
+                vx: (Math.random() - 0.5) * 14, vy: (Math.random() - 0.5) * 14,
+                r: 2.5, color: 'rgba(180, 170, 148, 0.55)', life: 0.25, maxLife: 0.25
+              });
+            } else if (e.type === 'tank' || e.type === 'boss') {
+              e.smokeTimer = 0.18;
+              var back = e.type === 'boss' ? 28 : 17;
+              particles.push({
+                x: e.x - Math.cos(e.angle) * back, y: e.y - Math.sin(e.angle) * back,
+                vx: (Math.random() - 0.5) * 16, vy: -12 - Math.random() * 10,
+                r: e.type === 'boss' ? 5.5 : 3.8, color: 'rgba(34, 34, 32, 0.72)', life: 0.45, maxLife: 0.45
+              });
+            }
+          }
+        }
+
+        // Update Bombers
+        for (var bmi = bombers.length - 1; bmi >= 0; bmi--) {
+          var b = bombers[bmi];
+          if (b.hp <= 0) {
+            state.cash += b.reward;
+            state.score += b.pts;
+            if (state.score > state.best) { state.best = state.score; saveBest(state.best); }
+            AudioSys.boom();
+            spawnBurst(b.x, b.y, '#c96a24', 18, 130);
+            addFloat(b.x, b.y, '+$' + b.reward, PAL.brass, 14);
+            bombers.splice(bmi, 1);
+            updateUI();
+            continue;
+          }
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          b.propPhase += dt * 36;
+          if (b.flash > 0) b.flash -= dt;
+          b.dropCd -= dt;
+          if (b.bombsLeft > 0 && b.dropCd <= 0 && b.x > 40 && b.x < WORLD_W - 40) {
+            var targetT = null;
+            var bestD = 215;
+            for (var ti = 0; ti < towers.length; ti++) {
+              var tw = towers[ti];
+              var td = Math.hypot(tw.x - b.x, tw.y - b.y);
+              if (td < bestD) { bestD = td; targetT = tw; }
+            }
+            if (targetT) {
+              b.bombsLeft--;
+              b.dropCd = 1.05;
+              AudioSys.whistle();
+              bombs.push({
+                sx: b.x, sy: b.y,
+                tx: targetT.x + (Math.random() - 0.5) * 18,
+                ty: targetT.y + (Math.random() - 0.5) * 18,
+                t: 0, dur: 0.68, dmg: 64, splash: 54
+              });
+            }
+          }
+          if (b.x < -150 || b.x > WORLD_W + 150) bombers.splice(bmi, 1);
+        }
+
+        // Update Falling Bombs
+        for (var bbi = bombs.length - 1; bbi >= 0; bbi--) {
+          var bm = bombs[bbi];
+          bm.t += dt / bm.dur;
+          if (bm.t >= 1) {
+            AudioSys.boom();
+            state.shake = Math.max(state.shake, 6);
+            craters.push({ x: bm.tx, y: bm.ty, r: 16 });
+            spawnBurst(bm.tx, bm.ty, '#b5402b', 12, 95);
+            for (var tti = towers.length - 1; tti >= 0; tti--) {
+              var tw2 = towers[tti];
+              if (Math.hypot(tw2.x - bm.tx, tw2.y - bm.ty) <= bm.splash + tw2.radius) damageTower(tw2, bm.dmg);
+            }
+            bombs.splice(bbi, 1);
+          }
+        }
+
+        // Update Towers
+        for (var twi = 0; twi < towers.length; twi++) {
+          var t = towers[twi];
+          var def = TOWER_DEFS[t.type];
+          var st = def.levels[t.level - 1];
+          if (t.cd > 0) t.cd -= dt;
+          if (t.muzzle > 0) t.muzzle = Math.max(0, t.muzzle - dt * 7);
+          if (t.recoil > 0) t.recoil = Math.max(0, t.recoil - dt * 5);
+          if (t.flash > 0) t.flash = Math.max(0, t.flash - dt);
+          if (t.type === 'aa' && t.level === 3) t.dish = (t.dish || 0) + dt * 2.4;
+
+          if (t.hp < t.maxHp * 0.65 && Math.random() < dt * 4) {
+            particles.push({
+              x: t.x + (Math.random() - 0.5) * 14, y: t.y + (Math.random() - 0.5) * 14,
+              vx: 6, vy: -18, r: 3.5, color: 'rgba(35,35,33,0.65)', life: 0.5, maxLife: 0.5
+            });
+          }
+
+          if (t.type === 'aa') {
+            var bTarget = findBomberTarget(t, st.range);
+            if (bTarget) {
+              t.angle = Math.atan2(bTarget.y - t.y, bTarget.x - t.x);
+              if (t.cd <= 0) {
+                t.cd = 1 / st.rof;
+                t.muzzle = 1;
+                t.recoil = 1;
+                AudioSys.flak();
+                flakPuffs.push({ x: bTarget.x + (Math.random() - 0.5) * 16, y: bTarget.y + (Math.random() - 0.5) * 16, r: st.splash * 0.45, life: 0.34, maxLife: 0.34 });
+                bTarget.hp -= st.dmg;
+                bTarget.flash = 0.14;
+              }
+              continue;
+            }
+          }
+
+          var target = t.type === 'sniper' ? findSniperTarget(t, st.range) : findTarget(t, st.range);
+          if (!target) continue;
+          t.angle = Math.atan2(target.y - t.y, target.x - t.x);
+          if (t.cd > 0) continue;
+
+          if (t.type === 'mg' || t.type === 'aa') {
+            t.cd = 1 / st.rof;
+            t.muzzle = 1;
+            t.recoil = 1;
+            if (t.type === 'mg') {
+              AudioSys.mg();
+              var ejAng = t.angle + Math.PI / 2 + (Math.random() - 0.5) * 0.5;
+              particles.push({
+                x: t.x, y: t.y, vx: Math.cos(ejAng) * 40, vy: Math.sin(ejAng) * 40,
+                r: 1.8, color: PAL.brass, life: 0.28, maxLife: 0.28
+              });
+            } else {
+              AudioSys.flak();
+            }
+            var px = t.x + Math.cos(t.angle) * 20;
+            var py = t.y + Math.sin(t.angle) * 20;
+            projectiles.push({
+              type: t.type, x: px, y: py, prevX: px, prevY: py,
+              vx: Math.cos(t.angle) * st.speed, vy: Math.sin(t.angle) * st.speed,
+              dmg: t.type === 'aa' ? st.groundDmg : st.dmg, life: 0.6, color: PAL.flash, ap: false
+            });
+          } else if (t.type === 'flamer') {
+            t.cd = 1 / st.rof;
+            t.muzzle = 1;
+            AudioSys.flamer();
+            for (var fi = 0; fi < enemies.length; fi++) {
+              var fe = enemies[fi];
+              var fdx = fe.x - t.x;
+              var fdy = fe.y - t.y;
+              var fd = Math.hypot(fdx, fdy);
+              if (fd <= st.range + fe.r) {
+                var angDiff = Math.abs(Math.atan2(Math.sin(Math.atan2(fdy, fdx) - t.angle), Math.cos(Math.atan2(fdy, fdx) - t.angle)));
+                if (angDiff <= st.cone) {
+                  damageEnemy(fe, st.dmg / st.rof, true);
+                  fe.slowTimer = 1.2;
+                  fe.burnTimer = 2.4;
+                  fe.burnDps = Math.max(fe.burnDps, st.burnDps);
+                }
+              }
+            }
+          } else if (t.type === 'at') {
+            t.cd = 1 / st.rof;
+            t.muzzle = 1;
+            t.recoil = 1;
+            AudioSys.at();
+            var ax = t.x + Math.cos(t.angle) * 28;
+            var ay = t.y + Math.sin(t.angle) * 28;
+            projectiles.push({
+              type: 'at', x: ax, y: ay, prevX: ax, prevY: ay,
+              vx: Math.cos(t.angle) * st.speed, vy: Math.sin(t.angle) * st.speed,
+              dmg: st.dmg, life: 0.85, color: PAL.ochre, ap: true
+            });
+          } else if (t.type === 'sniper') {
+            t.cd = 1 / st.rof;
+            t.muzzle = 1;
+            t.recoil = 1;
+            AudioSys.sniper();
+            var spx = t.x + Math.cos(t.angle) * 30;
+            var spy = (t.y - 10) + Math.sin(t.angle) * 30;
+            projectiles.push({
+              type: 'sniper', x: spx, y: spy, prevX: spx, prevY: spy,
+              startX: spx, startY: spy,
+              vx: Math.cos(t.angle) * st.speed, vy: Math.sin(t.angle) * st.speed,
+              dmg: st.dmg, life: 0.45, color: PAL.flash, ap: true
+            });
+          } else if (t.type === 'mortar') {
+            t.cd = 1 / st.rof;
+            t.muzzle = 1;
+            t.recoil = 1;
+            AudioSys.mortar();
+            projectiles.push({
+              type: 'mortar', sx: t.x, sy: t.y, tx: target.x, ty: target.y,
+              x: t.x, y: t.y, t: 0, dur: 0.72, dmg: st.dmg, splash: st.splash, color: PAL.ochre
+            });
+          }
+        }
+
+        // Update Projectiles (Swept Collision)
+        for (var pri = projectiles.length - 1; pri >= 0; pri--) {
+          var pr = projectiles[pri];
+          if (pr.type === 'mortar') {
+            pr.t += dt / pr.dur;
+            pr.x = pr.sx + (pr.tx - pr.sx) * pr.t;
+            pr.y = pr.sy + (pr.ty - pr.sy) * pr.t;
+            if (pr.t >= 1) {
+              AudioSys.boom();
+              spawnBurst(pr.tx, pr.ty, '#c96a24', 10, 95);
+              for (var mi = enemies.length - 1; mi >= 0; mi--) {
+                var me = enemies[mi];
+                if (Math.hypot(me.x - pr.tx, me.y - pr.ty) <= pr.splash + me.r) damageEnemy(me, pr.dmg, false);
+              }
+              projectiles.splice(pri, 1);
+            }
+            continue;
+          }
+          pr.prevX = pr.x;
+          pr.prevY = pr.y;
+          pr.x += pr.vx * dt;
+          pr.y += pr.vy * dt;
+          pr.life -= dt;
+          var hit = false;
+          for (var hj = enemies.length - 1; hj >= 0; hj--) {
+            var he = enemies[hj];
+            if (distToSegSq(he.x, he.y, pr.prevX, pr.prevY, pr.x, pr.y) <= (he.r + 5) * (he.r + 5)) {
+              damageEnemy(he, pr.dmg, !!pr.ap);
+              if (pr.type === 'sniper') {
+                sniperTrails.push({ x1: pr.startX, y1: pr.startY, x2: he.x, y2: he.y, life: 0.42, maxLife: 0.42 });
+                spawnBurst(he.x, he.y, PAL.smoke, 5, 85);
+              } else {
+                spawnBurst(pr.x, pr.y, pr.color, 4, 65);
+              }
+              hit = true;
+              break;
+            }
+          }
+          if (hit || pr.life <= 0) projectiles.splice(pri, 1);
+        }
+
+        for (var sti = sniperTrails.length - 1; sti >= 0; sti--) {
+          sniperTrails[sti].life -= dt;
+          if (sniperTrails[sti].life <= 0) sniperTrails.splice(sti, 1);
+        }
+        for (var fpi = flakPuffs.length - 1; fpi >= 0; fpi--) {
+          flakPuffs[fpi].life -= dt;
+          if (flakPuffs[fpi].life <= 0) flakPuffs.splice(fpi, 1);
+        }
+        for (var pti = particles.length - 1; pti >= 0; pti--) {
+          var p = particles[pti];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(pti, 1);
+        }
+        for (var fli = floats.length - 1; fli >= 0; fli--) {
+          var fl = floats[fli];
+          fl.y -= 28 * dt;
+          fl.life -= dt;
+          if (fl.life <= 0) floats.splice(fli, 1);
+        }
+      }
+
+      function hitHq(dmg) {
+        state.hqHp = Math.max(0, state.hqHp - dmg);
+        state.hqHitTimer = 0.35;
+        state.shake = 10;
+        AudioSys.hqHit();
+        addFloat(HQ_POS.x, HQ_POS.y + 20, '-' + dmg + ' HQ', '#c94b3e', 16);
+        if (state.hqHp <= 0) {
+          state.screen = 'gameover';
+          document.getElementById('goWave').textContent = state.wave;
+          document.getElementById('goScore').textContent = state.score;
+          document.getElementById('goBest').textContent = state.best;
+          showOverlay('gameOverOverlay');
+        }
+        updateUI();
+      }
+
+      // ==========================================
+      // DRAWING HELPERS & WWII BATTLEFIELD SCENERY
+      // ==========================================
+      function drawMuzzleCone(x, y, len, w) {
+        ctx.fillStyle = PAL.ochre;
+        ctx.beginPath();
+        ctx.moveTo(x, y - w * 0.5);
+        ctx.lineTo(x + len, y);
+        ctx.lineTo(x, y + w * 0.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = PAL.flash;
+        ctx.beginPath();
+        ctx.moveTo(x, y - w * 0.25);
+        ctx.lineTo(x + len * 0.65, y);
+        ctx.lineTo(x, y + w * 0.25);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function drawHigginsBoat(x, y, rampOpen) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = 'rgba(210, 218, 224, 0.22)';
+        ctx.beginPath();
+        ctx.ellipse(0, 32, 28, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = PAL.fieldGrey;
+        ctx.strokeStyle = PAL.ink;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(-22, -28, 44, 62, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#242724';
+        ctx.fillRect(-16, -22, 32, 42);
+        ctx.fillStyle = '#686e66';
+        if (rampOpen) {
+          ctx.fillRect(-16, -42, 32, 18);
+          ctx.strokeRect(-16, -42, 32, 18);
+        } else {
+          ctx.fillRect(-16, -30, 32, 6);
+          ctx.strokeRect(-16, -30, 32, 6);
+        }
+        ctx.restore();
+      }
+
+      function drawBattlefield() {
+        var sec = SECTORS[state.sectorIdx] || SECTORS[0];
+        if (sec.id === 0 || sec.id === 3) {
+          var g = ctx.createLinearGradient(0, 0, 0, WORLD_H);
+          g.addColorStop(0, '#363229');
+          g.addColorStop(0.72, '#4a4336');
+          g.addColorStop(0.84, '#2c3437');
+          g.addColorStop(1, '#162229');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+          ctx.fillStyle = 'rgba(220, 226, 228, 0.22)';
+          ctx.fillRect(0, 768 + Math.sin(state.time * 2) * 4, WORLD_W, 10);
+          var hogs = [[88, 660], [510, 620], [95, 320], [505, 290]];
+          ctx.strokeStyle = '#1f1c18';
+          ctx.lineWidth = 4;
+          for (var hi = 0; hi < hogs.length; hi++) {
+            var hx = hogs[hi][0], hy = hogs[hi][1];
+            ctx.beginPath();
+            ctx.moveTo(hx - 12, hy - 12); ctx.lineTo(hx + 12, hy + 12);
+            ctx.moveTo(hx + 12, hy - 12); ctx.lineTo(hx - 12, hy + 12);
+            ctx.moveTo(hx, hy - 14); ctx.lineTo(hx, hy + 14);
+            ctx.stroke();
+          }
+        } else if (sec.id === 1) {
+          ctx.fillStyle = '#2d3525';
+          ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+          // Burnt Sherman hulk
+          ctx.save();
+          ctx.translate(300, 340);
+          ctx.rotate(-0.25);
+          ctx.fillStyle = '#2c3127';
+          ctx.strokeStyle = PAL.ink;
+          ctx.lineWidth = 3;
+          ctx.fillRect(-26, -16, 52, 32);
+          ctx.strokeRect(-26, -16, 52, 32);
+          ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        } else {
+          ctx.fillStyle = '#2d2f2d';
+          ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+          // Smashed truck & warm oil barrel fire
+          var glow = ctx.createRadialGradient(300, 660, 4, 300, 660, 50);
+          glow.addColorStop(0, 'rgba(201, 138, 44, 0.42)');
+          glow.addColorStop(1, 'rgba(201, 138, 44, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath(); ctx.arc(300, 660, 50, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#292c2a'; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(300, 660, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+
+        // Draw Lanes
+        if (sec.lanes && sec.lanes.length > 0) {
+          for (var li = 0; li < sec.lanes.length; li++) {
+            var lane = sec.lanes[li];
+            if (!lane || lane.length < 2) continue;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = PAL.ink;
+            ctx.lineWidth = sec.roadWidth + 8;
+            ctx.beginPath();
+            ctx.moveTo(lane[0][0], lane[0][1]);
+            for (var pi = 1; pi < lane.length; pi++) ctx.lineTo(lane[pi][0], lane[pi][1]);
+            ctx.stroke();
+
+            ctx.strokeStyle = sec.id === 2 ? '#414441' : '#3d362b';
+            ctx.lineWidth = sec.roadWidth;
+            ctx.stroke();
+
+            if (state.selectedBuild || state.pendingPlacement) {
+              ctx.strokeStyle = 'rgba(155, 44, 36, 0.25)';
+              ctx.lineWidth = sec.roadWidth + 14;
+              ctx.stroke();
+            }
+          }
+        } else if (state.selectedBuild || state.pendingPlacement) {
+          ctx.fillStyle = 'rgba(155, 44, 36, 0.16)';
+          ctx.fillRect(0, 742, WORLD_W, WORLD_H - 742);
+        }
+
+        for (var ci = 0; ci < craters.length; ci++) {
+          var cr = craters[ci];
+          ctx.fillStyle = 'rgba(18, 18, 16, 0.65)';
+          ctx.beginPath(); ctx.arc(cr.x, cr.y, cr.r, 0, Math.PI * 2); ctx.fill();
+        }
+
+        if (sec.id === 0) drawHigginsBoat(300, 856, true);
+        for (var bi = 0; bi < state.boats.length; bi++) {
+          var bt = state.boats[bi];
+          drawHigginsBoat(bt.x, bt.y, bt.ramp > 0);
+        }
+      }
+
+      function drawHQ() {
+        ctx.save();
+        ctx.translate(HQ_POS.x, HQ_POS.y);
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.beginPath(); ctx.roundRect(-52, -32, 108, 72, 8); ctx.fill();
+        ctx.fillStyle = state.hqHitTimer > 0 ? '#7a251e' : PAL.concrete;
+        ctx.strokeStyle = PAL.ink;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.roundRect(-54, -36, 108, 68, 6); ctx.fill(); ctx.stroke();
+        var hg = state.hqGun;
+        [-22, 22].forEach(function (ox, idx) {
+          var rec = idx === 0 ? hg.recoilL * 8 : hg.recoilR * 8;
+          var muz = idx === 0 ? hg.muzzleL : hg.muzzleR;
+          ctx.save();
+          ctx.translate(ox, 4);
+          ctx.rotate(hg.aimAngle);
+          ctx.fillStyle = PAL.gunmetal;
+          ctx.fillRect(4 - rec, -5, 34, 10);
+          ctx.strokeRect(4 - rec, -5, 34, 10);
+          ctx.fillStyle = PAL.fieldGrey;
+          ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          if (muz > 0.1) drawMuzzleCone(38 - rec, 0, 28, 16);
+          ctx.restore();
+        });
+        ctx.restore();
+      }
+
+      // ==========================================
+      // 1. AUTHENTIC 1940s WWII DEFENSES (ALL 6)
+      // ==========================================
+      function drawTowers() {
+        for (var i = 0; i < towers.length; i++) {
+          var t = towers[i];
+          var def = TOWER_DEFS[t.type];
+          var st = def.levels[t.level - 1];
+          var selected = (state.selectedTowerId === t.id);
+
+          if (selected) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(197, 156, 62, 0.65)';
+            ctx.fillStyle = 'rgba(197, 156, 62, 0.08)';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(t.x, t.y, st.range, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            var p = 28 + Math.sin(state.time * 7) * 2.5;
+            ctx.strokeStyle = PAL.brass;
+            ctx.lineWidth = 2.8;
+            [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (c) {
+              ctx.beginPath();
+              ctx.moveTo(t.x + c[0] * p, t.y + c[1] * (p - 9));
+              ctx.lineTo(t.x + c[0] * p, t.y + c[1] * p);
+              ctx.lineTo(t.x + c[0] * (p - 9), t.y + c[1] * p);
+              ctx.stroke();
+            });
+            ctx.restore();
+          }
+
+          ctx.save();
+          ctx.translate(t.x, t.y);
+          var rec = t.recoil * 5.5;
+          ctx.strokeStyle = PAL.ink;
+          ctx.lineWidth = 2.5;
+
+          // --- 1. MG NEST: Sandbag Crescent -> Ring -> Concrete Pillbox ---
+          if (t.type === 'mg') {
+            ctx.fillStyle = 'rgba(0,0,0,0.42)';
+            ctx.beginPath(); ctx.arc(4, 5, 21, 0, Math.PI * 2); ctx.fill();
+
+            if (t.level === 3) {
+              ctx.fillStyle = PAL.concrete;
+              ctx.beginPath();
+              for (var oct = 0; oct < 8; oct++) {
+                var oa = (oct / 8) * Math.PI * 2 + Math.PI / 8;
+                var ox = Math.cos(oa) * 21, oy = Math.sin(oa) * 21;
+                if (oct === 0) ctx.moveTo(ox, oy); else ctx.lineTo(ox, oy);
+              }
+              ctx.closePath(); ctx.fill(); ctx.stroke();
+            } else {
+              var bagCount = t.level === 1 ? 5 : 9;
+              var startA = t.level === 1 ? t.angle - 1.3 : 0;
+              var spanA = t.level === 1 ? 2.6 : Math.PI * 2;
+              for (var sb = 0; sb < bagCount; sb++) {
+                var sa = startA + (sb / (t.level === 1 ? bagCount - 1 : bagCount)) * spanA;
+                ctx.save();
+                ctx.rotate(sa);
+                ctx.fillStyle = sb % 2 === 0 ? PAL.khaki : '#786a4b';
+                ctx.beginPath(); ctx.ellipse(15, 0, 5.5, 7.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.restore();
+              }
+            }
+
+            ctx.rotate(t.angle);
+            ctx.fillStyle = PAL.brass;
+            ctx.fillRect(-4, 5, 10, 5.5); ctx.strokeRect(-4, 5, 10, 5.5);
+            ctx.fillStyle = PAL.gunmetal;
+            if (t.level === 1) {
+              ctx.fillRect(3 - rec, -3, 20, 6); ctx.strokeRect(3 - rec, -3, 20, 6);
+            } else {
+              ctx.fillRect(3 - rec, -6.5, 22, 4.5); ctx.strokeRect(3 - rec, -6.5, 22, 4.5);
+              ctx.fillRect(3 - rec, 2, 22, 4.5); ctx.strokeRect(3 - rec, 2, 22, 4.5);
+            }
+            // Steel-helmeted gunner
+            ctx.fillStyle = PAL.olive;
+            ctx.beginPath(); ctx.arc(-4, 0, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            if (t.muzzle > 0.1) drawMuzzleCone(24 - rec, 0, 15, 8);
+          }
+
+          // --- 2. FLAMER: Duckboard Trench Pit + M2 Olive/Red-Oxide Fuel Tanks + Soot Pilot Flame ---
+          else if (t.type === 'flamer') {
+            ctx.fillStyle = 'rgba(0,0,0,0.42)';
+            ctx.fillRect(-19, -18, 42, 42);
+            // Dug-in wooden duckboard trench pit (Lv.1-2) or riveted steel flame bunker (Lv.3)
+            ctx.fillStyle = t.level === 3 ? PAL.gunmetal : PAL.timber;
+            ctx.beginPath(); ctx.roundRect(-21, -21, 42, 42, 5); ctx.fill(); ctx.stroke();
+            if (t.level < 3) {
+              // Duckboard slats
+              ctx.strokeStyle = '#382718'; ctx.lineWidth = 1.6;
+              for (var sl = -14; sl <= 14; sl += 7) {
+                ctx.beginPath(); ctx.moveTo(-17, sl); ctx.lineTo(17, sl); ctx.stroke();
+              }
+              ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2.5;
+            }
+            ctx.rotate(t.angle);
+            // Olive-drab & red-oxide pressurized WWII fuel cylinders
+            ctx.fillStyle = PAL.redOxide;
+            ctx.beginPath(); ctx.roundRect(-14, -12, 15, 8.5, 3); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = PAL.olive;
+            ctx.beginPath(); ctx.roundRect(-14, 3.5, 15, 8.5, 3); ctx.fill(); ctx.stroke();
+            // Riveted steel blast shield & nozzle
+            ctx.fillStyle = PAL.gunmetal;
+            ctx.fillRect(0, -5, 19, 10); ctx.strokeRect(0, -5, 19, 10);
+            ctx.fillStyle = PAL.fieldGrey;
+            ctx.fillRect(-1, -11, 5, 22); ctx.strokeRect(-1, -11, 5, 22);
+            // Warm soot-orange flickering pilot flame (no neon blue)
+            var flk = 3.8 + Math.sin(state.time * 24 + t.id) * 1.6;
+            ctx.fillStyle = '#c95c1e';
+            ctx.beginPath(); ctx.arc(22, 0, flk, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = PAL.flash;
+            ctx.beginPath(); ctx.arc(21, 0, flk * 0.45, 0, Math.PI * 2); ctx.fill();
+
+            if (t.muzzle > 0.1) {
+              ctx.fillStyle = 'rgba(204, 98, 28, 0.55)';
+              ctx.beginPath();
+              ctx.moveTo(20, 0);
+              ctx.arc(20, 0, st.range * 0.74, -st.cone * 0.7, st.cone * 0.7);
+              ctx.closePath(); ctx.fill();
+            }
+          }
+
+          // --- 3. AT GUN: Towed 57mm/PaK 40 with V-Split-Trail, Spoked Wheels & Field-Grey Shield ---
+          else if (t.type === 'at') {
+            ctx.rotate(t.angle);
+            if (t.level < 3) {
+              ctx.strokeStyle = PAL.ink; ctx.lineWidth = 7;
+              ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(-24, -14); ctx.moveTo(-4, 0); ctx.lineTo(-24, 14); ctx.stroke();
+              ctx.strokeStyle = PAL.fieldGrey; ctx.lineWidth = 3.5; ctx.stroke();
+              ctx.fillStyle = '#232524'; ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2.4;
+              ctx.beginPath(); ctx.roundRect(-8, -21, 14, 7, 2); ctx.fill(); ctx.stroke();
+              ctx.beginPath(); ctx.roundRect(-8, 14, 14, 7, 2); ctx.fill(); ctx.stroke();
+            } else {
+              // Armored sandbag-and-concrete tank-destroyer casemate
+              ctx.fillStyle = PAL.concrete;
+              ctx.beginPath(); ctx.roundRect(-20, -19, 36, 38, 4); ctx.fill(); ctx.stroke();
+            }
+            var bLen = t.level === 3 ? 36 : (t.level === 2 ? 32 : 28);
+            ctx.fillStyle = PAL.gunmetal;
+            ctx.fillRect(0 - rec, -4, bLen, 8); ctx.strokeRect(0 - rec, -4, bLen, 8);
+            ctx.fillStyle = '#e5e0d0';
+            ctx.fillRect(14 - rec, -3.5, 2.5, 7);
+            if (t.level >= 2) ctx.fillRect(19 - rec, -3.5, 2.5, 7);
+            ctx.fillStyle = '#212425';
+            ctx.fillRect(bLen - 3 - rec, -6.5, 7, 13); ctx.strokeRect(bLen - 3 - rec, -6.5, 7, 13);
+            ctx.fillStyle = PAL.fieldGrey;
+            ctx.beginPath(); ctx.roundRect(-5, -14, 11, 28, 3); ctx.fill(); ctx.stroke();
+            if (t.muzzle > 0.1) drawMuzzleCone(bLen + 5 - rec, 0, 26, 13);
+          }
+
+          // --- 4. MORTAR PIT: Recessed Square Log-and-Timber Trench Dugout ---
+          else if (t.type === 'mortar') {
+            ctx.fillStyle = 'rgba(0,0,0,0.45)';
+            ctx.fillRect(-21, -20, 48, 48);
+            ctx.fillStyle = t.level === 3 ? PAL.concrete : PAL.timber;
+            ctx.fillRect(-23, -23, 46, 46); ctx.strokeRect(-23, -23, 46, 46);
+            ctx.fillStyle = '#1d1915';
+            ctx.fillRect(-16, -16, 32, 32); ctx.strokeRect(-16, -16, 32, 32);
+            // Stacked olive ammo crates on rim
+            ctx.fillStyle = PAL.olive;
+            ctx.fillRect(-21, -15, 7, 12); ctx.strokeRect(-21, -15, 7, 12);
+            ctx.fillStyle = PAL.khaki;
+            ctx.fillRect(-21, 1, 7, 10); ctx.strokeRect(-21, 1, 7, 10);
+            ctx.rotate(t.angle);
+            ctx.fillStyle = PAL.gunmetal;
+            ctx.beginPath(); ctx.arc(-4, 0, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = PAL.fieldGrey;
+            if (t.level === 3) {
+              ctx.fillRect(-4 - rec, -9, 19, 7); ctx.strokeRect(-4 - rec, -9, 19, 7);
+              ctx.fillRect(-4 - rec, 2, 19, 7); ctx.strokeRect(-4 - rec, 2, 19, 7);
+            } else {
+              ctx.fillRect(-4 - rec, -6, 18, 12); ctx.strokeRect(-4 - rec, -6, 18, 12);
+              ctx.fillStyle = '#121210';
+              ctx.beginPath(); ctx.ellipse(13 - rec, 0, 3.2, 5, 0, 0, Math.PI * 2); ctx.fill();
+            }
+            if (t.muzzle > 0.1) drawMuzzleCone(16 - rec, 0, 20, 14);
+          }
+
+          // --- 5. AA GUN: Bofors 40mm / Flak 88 Cruciform X-Outriggers + Wire-Mesh Dish (No Neon) ---
+          else if (t.type === 'aa') {
+            ctx.strokeStyle = PAL.ink; ctx.lineWidth = 9;
+            ctx.beginPath(); ctx.moveTo(-20, -20); ctx.lineTo(20, 20); ctx.moveTo(20, -20); ctx.lineTo(-20, 20); ctx.stroke();
+            ctx.strokeStyle = PAL.olive; ctx.lineWidth = 5; ctx.stroke();
+            ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2.4;
+
+            ctx.rotate(t.angle);
+            ctx.fillStyle = PAL.gunmetal;
+            ctx.fillRect(0 - rec, -7.5, 25, 4.5); ctx.strokeRect(0 - rec, -7.5, 25, 4.5);
+            ctx.fillRect(0 - rec, 3, 25, 4.5); ctx.strokeRect(0 - rec, 3, 25, 4.5);
+            // Clip racks
+            ctx.fillStyle = PAL.brass;
+            ctx.fillRect(-5, -12, 8, 4); ctx.strokeRect(-5, -12, 8, 4);
+            ctx.fillRect(-5, 8, 8, 4); ctx.strokeRect(-5, 8, 8, 4);
+            ctx.fillStyle = PAL.fieldGrey;
+            ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            // Lv.3 Vintage mechanical wire-mesh rangefinder dish (no glowing neon cone)
+            if (t.level === 3) {
+              ctx.save();
+              ctx.rotate(t.dish || 0);
+              ctx.strokeStyle = PAL.khaki; ctx.lineWidth = 2.2;
+              ctx.beginPath(); ctx.arc(-4, 0, 9, -1.0, 1.0); ctx.stroke();
+              ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(5, 0); ctx.stroke();
+              ctx.restore();
+            }
+            if (t.muzzle > 0.1) drawMuzzleCone(26 - rec, 0, 18, 11);
+          }
+
+          // --- 6. SNIPER WATCHTOWER: Tall Wooden -> Camo Iron -> Concrete WWII Guard Tower ---
+          else if (t.type === 'sniper') {
+            // Strong angled height drop shadow on the ground beneath the stilts
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.44)';
+            ctx.beginPath();
+            ctx.moveTo(-14, 14);
+            ctx.lineTo(14, 14);
+            ctx.lineTo(30, 26);
+            ctx.lineTo(2, 26);
+            ctx.closePath();
+            ctx.fill();
+
+            // 4 thick dark timber / concrete corner stilts raising the platform
+            ctx.strokeStyle = PAL.ink;
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.moveTo(-14, 15); ctx.lineTo(-10, -8);
+            ctx.moveTo(14, 15);  ctx.lineTo(10, -8);
+            ctx.moveTo(-12, 6);  ctx.lineTo(12, -2);
+            ctx.moveTo(12, 6);   ctx.lineTo(-12, -2);
+            ctx.stroke();
+
+            ctx.strokeStyle = t.level === 3 ? PAL.concrete : PAL.timber;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // Elevated Watchtower Platform (shifted up -10px to show height)
+            ctx.translate(0, -10);
+            ctx.strokeStyle = PAL.ink;
+            ctx.lineWidth = 2.5;
+
+            if (t.level === 1) {
+              // Square wooden watchtower platform + sandbagged parapet corners
+              ctx.fillStyle = '#6b4d32';
+              ctx.fillRect(-16, -16, 32, 32); ctx.strokeRect(-16, -16, 32, 32);
+              ctx.fillStyle = PAL.khaki;
+              ctx.fillRect(-16, -16, 10, 6); ctx.strokeRect(-16, -16, 10, 6);
+              ctx.fillRect(6, -16, 10, 6); ctx.strokeRect(6, -16, 10, 6);
+              ctx.fillRect(-16, 10, 10, 6); ctx.strokeRect(-16, 10, 10, 6);
+              ctx.fillRect(6, 10, 10, 6); ctx.strokeRect(6, 10, 10, 6);
+            } else if (t.level === 2) {
+              // Reinforced timber & corrugated iron + burlap camo netting + ladder stub
+              ctx.fillStyle = '#5c442e';
+              ctx.fillRect(-18, -18, 36, 36); ctx.strokeRect(-18, -18, 36, 36);
+              ctx.fillStyle = PAL.olive;
+              ctx.fillRect(-18, -18, 36, 8); ctx.strokeRect(-18, -18, 36, 8);
+              ctx.fillStyle = PAL.khaki;
+              ctx.fillRect(-18, 11, 14, 7); ctx.strokeRect(-18, 11, 14, 7);
+              // Ladder stub on right edge
+              ctx.fillStyle = PAL.timber;
+              ctx.fillRect(16, -6, 6, 12); ctx.strokeRect(16, -6, 6, 12);
+            } else {
+              // Lv.3 Heavy concrete-and-steel WWII observation/flak-style sniper tower
+              ctx.fillStyle = PAL.concrete;
+              ctx.beginPath(); ctx.roundRect(-20, -20, 40, 40, 4); ctx.fill(); ctx.stroke();
+              ctx.fillStyle = PAL.gunmetal;
+              ctx.fillRect(-14, -14, 28, 28); ctx.strokeRect(-14, -14, 28, 28);
+            }
+
+            // Helmeted WWII Sniper aiming long bolt-action / anti-materiel rifle (NO laser)
+            ctx.rotate(t.angle);
+            var rLen = t.level === 3 ? 36 : (t.level === 2 ? 32 : 28);
+            // Wooden rifle stock
+            ctx.fillStyle = PAL.timber;
+            ctx.fillRect(-4 - rec, -2.5, 14, 5); ctx.strokeRect(-4 - rec, -2.5, 14, 5);
+            // Steel barrel
+            ctx.fillStyle = PAL.gunmetal;
+            ctx.fillRect(8 - rec, -1.8, rLen - 8, 3.6); ctx.strokeRect(8 - rec, -1.8, rLen - 8, 3.6);
+            // Brass scope
+            ctx.fillStyle = PAL.brass;
+            ctx.fillRect(6 - rec, -4.5, 9, 2.5); ctx.strokeRect(6 - rec, -4.5, 9, 2.5);
+            if (t.level === 3) {
+              // Anti-materiel muzzle brake
+              ctx.fillStyle = '#1f2224';
+              ctx.fillRect(rLen - 4 - rec, -3.5, 6, 7); ctx.strokeRect(rLen - 4 - rec, -3.5, 6, 7);
+            }
+            // Sniper's olive helmet
+            ctx.fillStyle = PAL.olive;
+            ctx.beginPath(); ctx.arc(-5, 0, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            if (t.muzzle > 0.1) drawMuzzleCone(rLen + 2 - rec, 0, 20, 7);
+          }
+
+          ctx.restore();
+
+          // Level brass pips & HP bar
+          ctx.fillStyle = PAL.brass;
+          for (var s = 0; s < t.level; s++) {
+            ctx.beginPath();
+            ctx.arc(t.x - (t.level - 1) * 4 + s * 8, t.y + t.radius + 7, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          if (t.hp < t.maxHp) {
+            var bw = 30;
+            ctx.fillStyle = PAL.ink;
+            ctx.fillRect(t.x - bw * 0.5, t.y - t.radius - 14, bw, 5);
+            ctx.fillStyle = t.hp / t.maxHp > 0.4 ? '#65803d' : '#b5402b';
+            ctx.fillRect(t.x - bw * 0.5 + 1, t.y - t.radius - 13, (bw - 2) * (t.hp / t.maxHp), 3);
+          }
+          if (selected) {
+            ctx.fillStyle = '#1b1e19';
+            ctx.strokeStyle = PAL.brass;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.roundRect(t.x - 36, t.y - t.radius - 32, 72, 16, 3); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = PAL.flash;
+            ctx.font = 'bold 10px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(def.short + ' LV.' + t.level, t.x, t.y - t.radius - 20);
+          }
+        }
+      }
+
+      // ==========================================
+      // 2. AUTHENTIC 1940s WWII ENEMIES (ALL 6)
+      // ==========================================
+      function drawEnemiesAndBombers() {
+        for (var i = 0; i < enemies.length; i++) {
+          var e = enemies[i];
+          ctx.save();
+          ctx.translate(e.x, e.y);
+          ctx.strokeStyle = PAL.ink;
+          ctx.lineWidth = 2.4;
+
+          var step = Math.sin(e.walkPhase) * 3.5;
+
+          // --- 1. INFANTRY GRUNT: Stahlhelm, field-grey uniform, wooden rifle ---
+          if (e.type === 'grunt') {
+            ctx.rotate(e.angle);
+            ctx.fillStyle = '#1c1917';
+            ctx.fillRect(-3 + step, -7, 5, 4);
+            ctx.fillRect(-3 - step, 3, 5, 4);
+            ctx.fillStyle = PAL.fieldGrey;
+            ctx.beginPath(); ctx.ellipse(-1, 0, 6.5, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = PAL.timber;
+            ctx.fillRect(2, 4, 13, 3); ctx.strokeRect(2, 4, 13, 3);
+            ctx.fillStyle = e.flash > 0 ? '#fff' : '#dfd8c8';
+            ctx.beginPath(); ctx.arc(2, 0, 5.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#474f47';
+            ctx.beginPath(); ctx.arc(-0.5, 0, 6, Math.PI * 0.55, Math.PI * 1.45); ctx.closePath(); ctx.fill(); ctx.stroke();
+          }
+
+          // --- 2. RECON SCOUT: Field cap, field pack, slung SMG ---
+          else if (e.type === 'scout') {
+            ctx.rotate(e.angle);
+            ctx.fillStyle = '#1c1917';
+            ctx.fillRect(-4 + step * 1.3, -6, 6, 3.5);
+            ctx.fillRect(-4 - step * 1.3, 2.5, 6, 3.5);
+            // Khaki field pack on back
+            ctx.fillStyle = PAL.khaki;
+            ctx.fillRect(-9, -5, 6, 10); ctx.strokeRect(-9, -5, 6, 10);
+            ctx.fillStyle = '#4b5336';
+            ctx.beginPath(); ctx.ellipse(0, 0, 6.5, 7.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            // Slung SMG
+            ctx.fillStyle = PAL.gunmetal;
+            ctx.fillRect(4, 3, 9, 3);
+            // Field cap
+            ctx.fillStyle = e.flash > 0 ? '#fff' : PAL.rust;
+            ctx.beginPath(); ctx.arc(1, 0, 5.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          }
+
+          // --- 3. ASSAULT PIONEER / SHOCK TROOPER: Bulky greatcoat + riveted steel trench shield ---
+          else if (e.type === 'heavy') {
+            ctx.rotate(e.angle);
+            ctx.fillStyle = e.flash > 0 ? '#fff' : '#3a3e3c';
+            ctx.beginPath(); ctx.roundRect(-8, -14, 14, 28, 4); ctx.fill(); ctx.stroke();
+            // Coal-scuttle steel helmet
+            ctx.fillStyle = '#2a2e2c';
+            ctx.beginPath(); ctx.arc(0, 0, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            // Riveted steel trench shield in front
+            ctx.fillStyle = PAL.fieldGrey;
+            ctx.beginPath(); ctx.roundRect(7, -13, 6.5, 26, 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = PAL.brass;
+            ctx.fillRect(9, -9, 2, 2); ctx.fillRect(9, 7, 2, 2);
+          }
+
+          // --- 4. PANZER IV / TIGER TANK: Riveted hull, dark treads, balkenkreuz cross ---
+          else if (e.type === 'tank') {
+            ctx.rotate(e.angle);
+            ctx.fillStyle = '#1b1c1a';
+            ctx.fillRect(-19, -16, 38, 7); ctx.strokeRect(-19, -16, 38, 7);
+            ctx.fillRect(-19, 9, 38, 7); ctx.strokeRect(-19, 9, 38, 7);
+            ctx.fillStyle = e.flash > 0 ? '#fff' : PAL.fieldGrey;
+            ctx.beginPath(); ctx.roundRect(-16, -11, 32, 22, 3); ctx.fill(); ctx.stroke();
+            // Weathered white cross mark
+            ctx.fillStyle = '#e5e0d0';
+            ctx.fillRect(-12, -1.5, 7, 3);
+            ctx.fillRect(-10, -3.5, 3, 7);
+            ctx.fillStyle = '#434843';
+            ctx.beginPath(); ctx.arc(2, 0, 8.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = PAL.gunmetal;
+            ctx.fillRect(8, -2.5, 16, 5); ctx.strokeRect(8, -2.5, 16, 5);
+          }
+
+          // --- 5. LANDKREUZER MAUS BOSS: 2.3x Super-Heavy Tank + Twin Cannons + Skull Stencil (NO Neon) ---
+          else if (e.type === 'boss') {
+            ctx.rotate(e.angle);
+            ctx.fillStyle = '#171715';
+            ctx.fillRect(-30, -26, 60, 10); ctx.strokeRect(-30, -26, 60, 10);
+            ctx.fillRect(-30, 16, 60, 10); ctx.strokeRect(-30, 16, 60, 10);
+            ctx.fillStyle = e.flash > 0 ? '#fff' : '#4a433d';
+            ctx.beginPath(); ctx.roundRect(-27, -19, 54, 38, 4); ctx.fill(); ctx.stroke();
+            // Twin iron exhaust pipes on rear (no glowing sci-fi vents)
+            ctx.fillStyle = PAL.rust;
+            ctx.fillRect(-28, -11, 7, 5); ctx.strokeRect(-28, -11, 7, 5);
+            ctx.fillRect(-28, 6, 7, 5); ctx.strokeRect(-28, 6, 7, 5);
+            // Weathered bone-white skull stencil on turret roof
+            ctx.fillStyle = '#e8e2d0';
+            ctx.beginPath(); ctx.arc(-4, 0, 9.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = PAL.ink;
+            ctx.fillRect(-2, -4.5, 3, 3);
+            ctx.fillRect(-2, 1.5, 3, 3);
+            // Twin main cannons
+            ctx.fillStyle = PAL.gunmetal;
+            ctx.fillRect(8, -9, 28, 6); ctx.strokeRect(8, -9, 28, 6);
+            ctx.fillRect(8, 3, 28, 6); ctx.strokeRect(8, 3, 28, 6);
+          }
+
+          ctx.restore();
+
+          if (e.hp < e.maxHp || e.type === 'boss') {
+            var bw = e.type === 'boss' ? 56 : e.r * 2.2;
+            var bh = e.type === 'boss' ? 7 : 4;
+            ctx.fillStyle = PAL.ink;
+            ctx.fillRect(e.x - bw * 0.5, e.y - e.r - 11, bw, bh);
+            ctx.fillStyle = e.type === 'boss' ? '#9c2b23' : '#c94b3e';
+            ctx.fillRect(e.x - bw * 0.5 + 1, e.y - e.r - 10, (bw - 2) * Math.max(0, e.hp / e.maxHp), bh - 2);
+          }
+        }
+
+        // Falling Iron Bombs
+        for (var bi = 0; bi < bombs.length; bi++) {
+          var bm = bombs[bi];
+          var bx = bm.sx + (bm.tx - bm.sx) * bm.t;
+          var by = bm.sy + (bm.ty - bm.sy) * bm.t;
+          ctx.strokeStyle = 'rgba(155, 44, 36, 0.55)';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(bm.tx, bm.ty, bm.splash * bm.t, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = PAL.ink;
+          ctx.beginPath(); ctx.arc(bx, by, 5, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // --- 6. HE-111 / JU-88 TWIN-ENGINE WWII BOMBER ---
+        for (var bmi = 0; bmi < bombers.length; bmi++) {
+          var b = bombers[bmi];
+          ctx.save();
+          ctx.fillStyle = 'rgba(0,0,0,0.34)';
+          ctx.beginPath(); ctx.ellipse(b.x + 18, b.y + 36, 32, 14, 0, 0, Math.PI * 2); ctx.fill();
+
+          ctx.translate(b.x, b.y);
+          ctx.rotate(b.angle);
+          ctx.strokeStyle = PAL.ink;
+          ctx.lineWidth = 2.5;
+
+          // Broad tapered olive-grey camo wings
+          ctx.fillStyle = b.flash > 0 ? '#fff' : '#4a5244';
+          ctx.beginPath();
+          ctx.moveTo(6, -38); ctx.lineTo(-10, -34); ctx.lineTo(-10, 34); ctx.lineTo(6, 38); ctx.lineTo(12, 0);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+
+          // Weathered dark wing markings
+          ctx.fillStyle = '#252924';
+          ctx.fillRect(-4, -24, 7, 3); ctx.fillRect(-2, -26, 3, 7);
+          ctx.fillRect(-4, 21, 7, 3); ctx.fillRect(-2, 19, 3, 7);
+
+          // Twin engine nacelles + dark spinning propeller discs
+          var propH = 8 + Math.sin(b.propPhase) * 4;
+          ctx.fillStyle = PAL.gunmetal;
+          ctx.fillRect(2, -16, 12, 6); ctx.fillRect(2, 10, 12, 6);
+          ctx.strokeStyle = 'rgba(210, 210, 200, 0.75)'; ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(15, -13 - propH * 0.5); ctx.lineTo(15, -13 + propH * 0.5);
+          ctx.moveTo(15, 13 - propH * 0.5); ctx.lineTo(15, 13 + propH * 0.5);
+          ctx.stroke();
+
+          // Fuselage & Tail
+          ctx.strokeStyle = PAL.ink; ctx.lineWidth = 2.5;
+          ctx.fillStyle = b.flash > 0 ? '#fff' : '#585e58';
+          ctx.beginPath(); ctx.roundRect(-28, -7, 56, 14, 6); ctx.fill(); ctx.stroke();
+          ctx.fillRect(-28, -16, 8, 32); ctx.strokeRect(-28, -16, 8, 32);
+
+          // Glass greenhouse nose cockpit
+          ctx.fillStyle = '#9aa39e';
+          ctx.beginPath(); ctx.ellipse(13, 0, 6, 3.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = PAL.ink;
+          ctx.fillRect(b.x - 22, b.y - 42, 44, 5);
+          ctx.fillStyle = PAL.ochre;
+          ctx.fillRect(b.x - 21, b.y - 41, 42 * Math.max(0, b.hp / b.maxHp), 3);
+        }
+      }
+
+      function drawProjectilesAndFX() {
+        // Subtle white-grey gunpowder smoke trail for Sniper shots
+        for (var sti = 0; sti < sniperTrails.length; sti++) {
+          var tr = sniperTrails[sti];
+          var a = Math.max(0, tr.life / tr.maxLife);
+          ctx.strokeStyle = 'rgba(220, 215, 200, ' + (a * 0.65) + ')';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(tr.x1, tr.y1); ctx.lineTo(tr.x2, tr.y2); ctx.stroke();
+        }
+
+        for (var pi = 0; pi < projectiles.length; pi++) {
+          var pr = projectiles[pi];
+          if (pr.type === 'mortar') {
+            var arc = Math.sin(pr.t * Math.PI) * 58;
+            ctx.fillStyle = PAL.ink;
+            ctx.beginPath(); ctx.arc(pr.x, pr.y - arc, 5.5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = pr.color;
+            ctx.beginPath(); ctx.arc(pr.x, pr.y - arc, 3, 0, Math.PI * 2); ctx.fill();
+          } else {
+            ctx.strokeStyle = pr.color;
+            ctx.lineWidth = pr.type === 'at' ? 4 : (pr.type === 'sniper' ? 2.6 : 2);
+            ctx.beginPath(); ctx.moveTo(pr.prevX, pr.prevY); ctx.lineTo(pr.x, pr.y); ctx.stroke();
+          }
+        }
+
+        for (var hsi = 0; hsi < hqShells.length; hsi++) {
+          var sh = hqShells[hsi];
+          var sx = sh.sx + (sh.tx - sh.sx) * sh.t;
+          var sy = sh.sy + (sh.ty - sh.sy) * sh.t;
+          var harc = Math.sin(sh.t * Math.PI) * 110;
+          ctx.strokeStyle = 'rgba(197, 156, 62, 0.45)';
+          ctx.beginPath(); ctx.arc(sh.tx, sh.ty, sh.splash * sh.t, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = PAL.ochre;
+          ctx.beginPath(); ctx.arc(sx, sy - harc, 6, 0, Math.PI * 2); ctx.fill();
+        }
+
+        for (var fpi = 0; fpi < flakPuffs.length; fpi++) {
+          var fp = flakPuffs[fpi];
+          ctx.fillStyle = 'rgba(28, 28, 26, ' + (fp.life / fp.maxLife) + ')';
+          ctx.beginPath(); ctx.arc(fp.x, fp.y, fp.r, 0, Math.PI * 2); ctx.fill();
+        }
+
+        for (var i = 0; i < particles.length; i++) {
+          var p = particles[i];
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        for (var ai = 0; ai < ashMotes.length; ai++) {
+          var m = ashMotes[ai];
+          ctx.fillStyle = m.ember ? 'rgba(201, 138, 44, 0.4)' : 'rgba(195, 190, 178, 0.24)';
+          ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill();
+        }
+
+        for (var fli = 0; fli < floats.length; fli++) {
+          var fl = floats[fli];
+          ctx.globalAlpha = Math.max(0, fl.life / fl.maxLife);
+          ctx.font = 'bold ' + fl.size + 'px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = PAL.ink; ctx.fillText(fl.text, fl.x + 1, fl.y + 1);
+          ctx.fillStyle = fl.color; ctx.fillText(fl.text, fl.x, fl.y);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function drawBlueprint() {
+        var bp = state.pendingPlacement;
+        if (!bp) return;
+        var def = TOWER_DEFS[bp.type];
+        if (!def) return;
+        var range = def.levels[0].range;
+        var col = bp.valid ? 'rgba(101, 128, 61, 0.30)' : 'rgba(155, 44, 36, 0.30)';
+        var stroke = bp.valid ? '#84a94c' : '#c94b3e';
+
+        ctx.save();
+        ctx.fillStyle = col;
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath(); ctx.arc(bp.x, bp.y, range, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath(); ctx.arc(bp.x, bp.y, def.radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        var btns = getBlueprintButtons(bp);
+        ctx.fillStyle = '#9c2b23';
+        ctx.strokeStyle = '#f3ecd9';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(btns.cancel.x, btns.cancel.y, btns.cancel.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f3ecd9';
+        ctx.font = '900 22px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('\u2717', btns.cancel.x, btns.cancel.y + 1);
+
+        ctx.fillStyle = bp.valid ? '#4b6b2b' : '#4a4d47';
+        ctx.beginPath(); ctx.arc(btns.confirm.x, btns.confirm.y, btns.confirm.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f3ecd9';
+        ctx.fillText('\u2713', btns.confirm.x, btns.confirm.y + 1);
+        ctx.restore();
+      }
+
+      function render() {
+        ctx.save();
+        if (state.shake > 0) {
+          ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+        }
+        drawBattlefield();
+        drawHQ();
+        drawTowers();
+        drawEnemiesAndBombers();
+        drawProjectilesAndFX();
+        drawBlueprint();
+
+        var vig = ctx.createRadialGradient(WORLD_W * 0.5, WORLD_H * 0.5, 240, WORLD_W * 0.5, WORLD_H * 0.5, 560);
+        vig.addColorStop(0, 'rgba(0,0,0,0)');
+        vig.addColorStop(1, 'rgba(0,0,0,0.42)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+        ctx.restore();
+      }
+
+      // Pointer & Touch Input
+      function getCanvasWorldPos(e) {
+        var rect = canvas.getBoundingClientRect();
+        var clientX = (e.touches && e.touches[0]) ? e.touches[0].clientX : e.clientX;
+        var clientY = (e.touches && e.touches[0]) ? e.touches[0].clientY : e.clientY;
+        return {
+          x: ((clientX - rect.left) / rect.width) * WORLD_W,
+          y: ((clientY - rect.top) / rect.height) * WORLD_H
+        };
+      }
+
+      function handlePointerDown(e) {
+        if (state.screen !== 'playing' || state.paused) return;
+        if (Date.now() < state.suppressNextClick) return;
+        var pt = getCanvasWorldPos(e);
+
+        if (state.artTargeting) {
+          state.artTargeting = false;
+          state.artCd = state.artMaxCd;
+          state.hqGun.targetX = pt.x;
+          state.hqGun.targetY = pt.y;
+          state.hqGun.aimAngle = Math.atan2(pt.y - HQ_POS.y, pt.x - HQ_POS.x);
+          state.hqGun.shotsLeft = 6;
+          state.hqGun.shotTimer = 0.05;
+          updateUI();
+          return;
+        }
+
+        if (state.pendingPlacement) {
+          var btns = getBlueprintButtons(state.pendingPlacement);
+          if (Math.hypot(pt.x - btns.cancel.x, pt.y - btns.cancel.y) <= btns.cancel.r + 8) {
+            state.pendingPlacement = null;
+            state.selectedBuild = null;
+            state.draggingBlueprint = false;
+            state.suppressNextClick = Date.now() + 250;
+            AudioSys.click();
+            updateUI();
+            return;
+          }
+          if (Math.hypot(pt.x - btns.confirm.x, pt.y - btns.confirm.y) <= btns.confirm.r + 8) {
+            var bp = state.pendingPlacement;
+            var def = TOWER_DEFS[bp.type];
+            if (bp.valid && def && state.cash >= def.cost) {
+              state.cash -= def.cost;
+              var maxHp = getTowerMaxHp(bp.type, 1);
+              towers.push({
+                id: nextId++, type: bp.type, x: bp.x, y: bp.y,
+                level: 1, radius: def.radius, hp: maxHp, maxHp: maxHp,
+                angle: Math.PI / 2, cd: 0, muzzle: 0, recoil: 0, flash: 0, totalSpent: def.cost
+              });
+              AudioSys.upgrade();
+              state.pendingPlacement = null;
+              state.selectedBuild = null;
+              state.draggingBlueprint = false;
+              state.suppressNextClick = Date.now() + 200;
+              updateUI();
+            }
+            return;
+          }
+          var snap = findNearestValidPlacement(pt.x, pt.y, state.pendingPlacement.type);
+          state.pendingPlacement.x = snap.x;
+          state.pendingPlacement.y = snap.y;
+          state.pendingPlacement.valid = snap.valid;
+          state.draggingBlueprint = true;
+          return;
+        }
+
+        if (state.selectedBuild) {
+          var s = findNearestValidPlacement(pt.x, pt.y, state.selectedBuild);
+          state.pendingPlacement = { type: state.selectedBuild, x: s.x, y: s.y, valid: s.valid };
+          state.draggingBlueprint = true;
+          state.selectedTowerId = null;
+          updateUI();
+          return;
+        }
+
+        var bestT = null;
+        var bestD = Infinity;
+        for (var i = 0; i < towers.length; i++) {
+          var t = towers[i];
+          var hitR = Math.max(t.radius + 14, 38);
+          var d = Math.hypot(pt.x - t.x, pt.y - t.y);
+          if (d <= hitR && d < bestD) { bestD = d; bestT = t; }
+        }
+        state.selectedTowerId = bestT ? bestT.id : null;
+        if (bestT) AudioSys.click();
+        updateUI();
+      }
+
+      function handlePointerMove(e) {
+        if (!state.draggingBlueprint || !state.pendingPlacement) return;
+        var pt = getCanvasWorldPos(e);
+        var snap = findNearestValidPlacement(pt.x, pt.y, state.pendingPlacement.type);
+        state.pendingPlacement.x = snap.x;
+        state.pendingPlacement.y = snap.y;
+        state.pendingPlacement.valid = snap.valid;
+      }
+
+      function handlePointerUp() { state.draggingBlueprint = false; }
+
+      canvas.addEventListener('pointerdown', handlePointerDown);
+      canvas.addEventListener('pointermove', handlePointerMove);
+      window.addEventListener('pointerup', handlePointerUp);
+
+      // UI Sync
+      function updateUI() {
+        document.getElementById('hudSec').textContent = state.sectorIdx + 1;
+        document.getElementById('hudWave').textContent = state.wave + '/' + (state.endless ? '\u221e' : state.maxWaves);
+        document.getElementById('hudCash').textContent = state.cash;
+        document.getElementById('hudScore').textContent = state.score;
+        document.getElementById('hudBest').textContent = state.best;
+        document.getElementById('hudHq').textContent = state.hqHp;
+        document.getElementById('hqFill').style.width = Math.max(0, (state.hqHp / state.hqMaxHp) * 100) + '%';
+
+        var artBtn = document.getElementById('btnArtillery');
+        if (state.artTargeting) {
+          artBtn.textContent = 'TAP TARGET';
+          artBtn.classList.add('targeting');
+          artBtn.disabled = false;
+        } else if (state.artCd > 0) {
+          artBtn.textContent = 'ARTY ' + Math.ceil(state.artCd) + 's';
+          artBtn.classList.remove('targeting');
+          artBtn.disabled = true;
+        } else {
+          artBtn.textContent = 'ARTILLERY READY';
+          artBtn.classList.remove('targeting');
+          artBtn.disabled = false;
+        }
+
+        document.getElementById('btnNextWave').disabled = state.spawning;
+
+        var tBtns = document.querySelectorAll('.tower-btn');
+        for (var i = 0; i < tBtns.length; i++) {
+          var b = tBtns[i];
+          var type = b.getAttribute('data-type');
+          var def = TOWER_DEFS[type];
+          b.classList.toggle('selected', state.selectedBuild === type);
+          b.classList.toggle('cant-afford', def && state.cash < def.cost);
+        }
+
+        var panel = document.getElementById('towerPanel');
+        var sel = towers.find(function (tw) { return tw.id === state.selectedTowerId; });
+        if (sel) {
+          var sDef = TOWER_DEFS[sel.type];
+          var sSt = sDef.levels[sel.level - 1];
+          var nextSt = sel.level < 3 ? sDef.levels[sel.level] : null;
+          panel.style.display = 'flex';
+          document.getElementById('tpName').textContent = sDef.name + ' LV.' + sel.level;
+          document.getElementById('tpStats').textContent = ' • HP ' + Math.ceil(sel.hp) + '/' + sel.maxHp + ' • DMG ' + sSt.dmg + ' • RNG ' + sSt.range;
+
+          var upgBtn = document.getElementById('btnUpgrade');
+          if (nextSt) {
+            upgBtn.disabled = state.cash < nextSt.cost;
+            document.getElementById('tpUpgCost').textContent = '$' + nextSt.cost;
+          } else {
+            upgBtn.disabled = true;
+            document.getElementById('tpUpgCost').textContent = 'MAX';
+          }
+
+          var repCost = sel.hp < sel.maxHp ? Math.max(15, Math.round((1 - sel.hp / sel.maxHp) * 60)) : 0;
+          var repBtn = document.getElementById('btnRepair');
+          repBtn.disabled = repCost === 0 || state.cash < repCost;
+          document.getElementById('tpRepCost').textContent = repCost > 0 ? '$' + repCost : 'FULL';
+
+          var sellVal = Math.round(sel.totalSpent * 0.7);
+          document.getElementById('tpSellVal').textContent = '+$' + sellVal;
+        } else {
+          panel.style.display = 'none';
+        }
+      }
+
+      // Bind Buttons
+      document.querySelectorAll('.deploy-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var idx = parseInt(btn.getAttribute('data-sector') || '0', 10);
+          window.startSector(idx);
+        });
+      });
+
+      document.querySelectorAll('.tower-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var type = btn.getAttribute('data-type');
+          AudioSys.click();
+          state.artTargeting = false;
+          state.selectedTowerId = null;
+          if (state.selectedBuild === type) {
+            state.selectedBuild = null;
+            state.pendingPlacement = null;
+          } else {
+            state.selectedBuild = type;
+            state.pendingPlacement = null;
+          }
+          updateUI();
+        });
+      });
+
+      document.getElementById('btnArtillery').addEventListener('click', function () {
+        if (state.artCd > 0) return;
+        AudioSys.click();
+        state.selectedBuild = null;
+        state.pendingPlacement = null;
+        state.selectedTowerId = null;
+        state.artTargeting = !state.artTargeting;
+        updateUI();
+      });
+
+      document.getElementById('btnNextWave').addEventListener('click', startNextWave);
+
+      document.getElementById('btnClosePanel').addEventListener('click', function () {
+        state.selectedTowerId = null;
+        updateUI();
+      });
+
+      document.getElementById('btnUpgrade').addEventListener('click', function () {
+        var sel = towers.find(function (tw) { return tw.id === state.selectedTowerId; });
+        if (!sel || sel.level >= 3) return;
+        var nextSt = TOWER_DEFS[sel.type].levels[sel.level];
+        if (state.cash < nextSt.cost) return;
+        state.cash -= nextSt.cost;
+        sel.totalSpent += nextSt.cost;
+        sel.level++;
+        var newMax = getTowerMaxHp(sel.type, sel.level);
+        sel.hp = newMax;
+        sel.maxHp = newMax;
+        AudioSys.upgrade();
+        updateUI();
+      });
+
+      document.getElementById('btnRepair').addEventListener('click', function () {
+        var sel = towers.find(function (tw) { return tw.id === state.selectedTowerId; });
+        if (!sel || sel.hp >= sel.maxHp) return;
+        var repCost = Math.max(15, Math.round((1 - sel.hp / sel.maxHp) * 60));
+        if (state.cash < repCost) return;
+        state.cash -= repCost;
+        sel.hp = sel.maxHp;
+        AudioSys.upgrade();
+        updateUI();
+      });
+
+      document.getElementById('btnSell').addEventListener('click', function () {
+        var sel = towers.find(function (tw) { return tw.id === state.selectedTowerId; });
+        if (!sel) return;
+        state.cash += Math.round(sel.totalSpent * 0.7);
+        towers = towers.filter(function (tw) { return tw.id !== sel.id; });
+        state.selectedTowerId = null;
+        AudioSys.click();
+        updateUI();
+      });
+
+      document.getElementById('btnSfx').addEventListener('click', function () {
+        AudioSys.sfxOn = !AudioSys.sfxOn;
+        this.textContent = AudioSys.sfxOn ? 'SFX ON' : 'SFX OFF';
+        this.classList.toggle('active', AudioSys.sfxOn);
+      });
+
+      document.getElementById('btnMus').addEventListener('click', function () {
+        AudioSys.musOn = !AudioSys.musOn;
+        this.textContent = AudioSys.musOn ? 'MUS ON' : 'MUS OFF';
+        this.classList.toggle('active', AudioSys.musOn);
+        if (AudioSys.musOn) AudioSys.startMusic(); else AudioSys.stopMusic();
+      });
+
+      document.getElementById('btnSpeed').addEventListener('click', function () {
+        state.speed = state.speed === 1 ? 2 : 1;
+        this.textContent = state.speed + 'X';
+        this.classList.toggle('active', state.speed === 2);
+      });
+
+      document.getElementById('btnPause').addEventListener('click', function () {
+        if (state.screen !== 'playing') return;
+        state.paused = !state.paused;
+        if (state.paused) showOverlay('pauseOverlay'); else hideAllOverlays();
+      });
+
+      document.getElementById('btnResume').addEventListener('click', function () {
+        state.paused = false;
+        hideAllOverlays();
+      });
+
+      ['btnSectors', 'btnPauseSectors', 'btnVicSectors', 'btnGoSectors'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.addEventListener('click', function () {
+          state.screen = 'sectors';
+          state.paused = false;
+          showOverlay('sectorOverlay');
+        });
+      });
+
+      document.getElementById('btnRetry').addEventListener('click', function () {
+        window.startSector(state.sectorIdx);
+      });
+
+      document.getElementById('btnContinueEndless').addEventListener('click', function () {
+        state.endless = true;
+        state.maxWaves = Infinity;
+        state.screen = 'playing';
+        state.wave++;
+        state.waveCooldown = 1.5;
+        hideAllOverlays();
+        updateUI();
+      });
+
+      // Main Loop
+      var lastTs = 0;
+      function loop(ts) {
+        var rawDt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016);
+        lastTs = ts;
+        if (state.screen === 'playing' && !state.paused) {
+          updateSim(rawDt * state.speed);
+        }
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      window.onload = function () {
+        updateUI();
+        requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
