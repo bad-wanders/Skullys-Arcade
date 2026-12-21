@@ -22,6 +22,8 @@
       --crimson-dark: #991b1b;
       --steel: #475569;
       --steel-dark: #334155;
+      --trench: #b45309;
+      --trench-dark: #78350f;
     }
 
     * {
@@ -168,6 +170,10 @@
       background: linear-gradient(135deg, var(--amber-bright), var(--amber));
     }
 
+    .icon-trench {
+      background: linear-gradient(135deg, var(--trench), var(--trench-dark));
+    }
+
     .game-icon svg {
       width: 30px;
       height: 30px;
@@ -254,6 +260,12 @@
       text-shadow: 1px 1px 0 var(--ink);
     }
 
+    .play-btn.btn-trench {
+      background: linear-gradient(180deg, #d97706, #92400e);
+      color: var(--paper);
+      text-shadow: 1px 1px 0 var(--ink);
+    }
+
     /* Leaderboard Card */
     .leaderboard-card {
       background: var(--panel);
@@ -303,7 +315,7 @@
 
     .lb-tabs {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 8px;
     }
 
@@ -331,10 +343,16 @@
       background: var(--olive);
     }
 
-    .lb-tab.active[data-game="skullys_pinball"] {
+    .lb-tab.active[data-game="pinball"] {
       background: var(--amber);
       color: var(--ink);
       text-shadow: none;
+    }
+
+    .lb-tab.active[data-game="trench"] {
+      background: var(--trench);
+      color: var(--paper);
+      text-shadow: 1px 1px 0 var(--ink);
     }
 
     .lb-list {
@@ -531,6 +549,26 @@
         </div>
         <a href="Pinball/" class="play-btn btn-pinball">Deploy &rarr;</a>
       </article>
+
+      <!-- Game 4: Trench Escape -->
+      <article class="game-card">
+        <div class="card-top">
+          <div class="game-icon icon-trench" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 17h18" />
+              <path d="M5 13l3-3 3 3 3-3 3 3 2-2" />
+              <path d="M12 4v6" />
+              <path d="M9 7l3-3 3 3" />
+            </svg>
+          </div>
+          <div class="card-info">
+            <span class="tag">Survival</span>
+            <h2 class="game-title">Trench Escape</h2>
+            <p class="game-desc">Can you outrun the German soldier?</p>
+          </div>
+        </div>
+        <a href="trench/" class="play-btn btn-trench">Deploy &rarr;</a>
+      </article>
     </section>
 
     <!-- Global Leaderboard -->
@@ -543,7 +581,8 @@
       <div class="lb-tabs">
         <button type="button" class="lb-tab active" data-game="revenge">Revenge</button>
         <button type="button" class="lb-tab" data-game="defense">Defense</button>
-        <button type="button" class="lb-tab" data-game="skullys_pinball">Pinball</button>
+        <button type="button" class="lb-tab" data-game="pinball">Pinball</button>
+        <button type="button" class="lb-tab" data-game="trench">Trench</button>
       </div>
 
       <ol class="lb-list" id="lbList">
