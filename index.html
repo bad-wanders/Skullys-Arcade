@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#121311" />
   <title>Skully's Arcade</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="manifest" href="manifest.json" />
   <style>
     :root {
       --bg: #121311;
@@ -19,6 +20,8 @@
       --amber-bright: #facc15;
       --crimson: #dc2626;
       --crimson-dark: #991b1b;
+      --steel: #475569;
+      --steel-dark: #334155;
     }
 
     * {
@@ -90,75 +93,12 @@
       border-radius: 10px;
       padding: 10px 12px;
       box-shadow: 4px 4px 0 var(--ink);
-      position: relative;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 96px;
-      transition: transform 0.08s ease;
     }
 
-    .logo-frame:active {
-      transform: scale(0.99);
-    }
-
-    .logo-placeholder {
+    .logo-frame img {
       width: 100%;
-      border: 2px dashed #9ca3af;
-      border-radius: 6px;
-      padding: 16px 12px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      color: #374151;
-      text-align: center;
-    }
-
-    .logo-placeholder svg {
-      width: 26px;
-      height: 26px;
-      stroke: #1f2937;
-      fill: none;
-      stroke-width: 2.2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    .logo-placeholder-text {
-      font-size: 0.72rem;
-      font-weight: 800;
-      letter-spacing: 0.8px;
-      text-transform: uppercase;
-      color: #1f2937;
-    }
-
-    .logo-preview-img {
-      max-width: 100%;
-      max-height: 140px;
-      width: auto;
       height: auto;
-      object-fit: contain;
       display: block;
-      margin: 0 auto;
-    }
-
-    .logo-change-pill {
-      position: absolute;
-      right: 8px;
-      bottom: 8px;
-      background: rgba(11, 11, 12, 0.85);
-      color: var(--amber-bright);
-      border: 1.5px solid var(--ink);
-      border-radius: 999px;
-      padding: 3px 9px;
-      font-size: 0.65rem;
-      font-weight: 800;
-      letter-spacing: 0.8px;
-      text-transform: uppercase;
-      pointer-events: none;
     }
 
     .title {
@@ -238,6 +178,10 @@
       stroke-linejoin: round;
     }
 
+    .icon-pinball svg {
+      stroke: var(--ink);
+    }
+
     .card-info {
       flex: 1;
     }
@@ -291,7 +235,6 @@
       border-radius: 8px;
       box-shadow: 0 4px 0 var(--ink);
       transition: transform 0.08s ease, box-shadow 0.08s ease;
-      cursor: pointer;
     }
 
     .play-btn:active {
@@ -306,7 +249,7 @@
     }
 
     .play-btn.btn-pinball {
-      background: linear-gradient(180deg, #525c68, #333a42);
+      background: linear-gradient(180deg, #64748b, var(--steel-dark));
       color: var(--paper);
       text-shadow: 1px 1px 0 var(--ink);
     }
@@ -365,13 +308,13 @@
     }
 
     .lb-tab {
-      padding: 9px 10px;
+      padding: 9px 6px;
       background: #141613;
       color: var(--muted);
       border: 2px solid var(--ink);
       border-radius: 8px;
       font-family: Impact, 'Arial Black', sans-serif;
-      font-size: 0.9rem;
+      font-size: 0.85rem;
       letter-spacing: 1px;
       text-transform: uppercase;
       cursor: pointer;
@@ -514,156 +457,13 @@
       transform: scale(0.97);
       border-color: var(--amber);
     }
-
-    /* Demo Deployment Modal (Neo-Brutalist Tactile) */
-    .deploy-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(11, 11, 12, 0.78);
-      backdrop-filter: blur(3px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      z-index: 100;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.18s ease;
-    }
-
-    .deploy-backdrop.open {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .deploy-modal {
-      width: 100%;
-      max-width: 380px;
-      background: var(--panel);
-      border: 3px solid var(--ink);
-      border-radius: 12px;
-      padding: 22px 18px 18px;
-      box-shadow: 8px 8px 0 var(--ink);
-      position: relative;
-      overflow: hidden;
-      transform: translateY(12px) scale(0.96);
-      transition: transform 0.18s ease;
-      text-align: center;
-    }
-
-    .deploy-backdrop.open .deploy-modal {
-      transform: translateY(0) scale(1);
-    }
-
-    .deploy-modal::before {
-      content: "";
-      position: absolute;
-      inset: 0 0 auto 0;
-      height: 6px;
-      background: repeating-linear-gradient(
-        -45deg,
-        var(--crimson),
-        var(--crimson) 10px,
-        var(--ink) 10px,
-        var(--ink) 20px
-      );
-    }
-
-    .deploy-modal.is-defense::before {
-      background: repeating-linear-gradient(
-        -45deg,
-        var(--olive),
-        var(--olive) 10px,
-        var(--ink) 10px,
-        var(--ink) 20px
-      );
-    }
-
-    .deploy-modal.is-pinball::before {
-      background: repeating-linear-gradient(
-        -45deg,
-        var(--amber),
-        var(--amber) 10px,
-        var(--ink) 10px,
-        var(--ink) 20px
-      );
-    }
-
-    .deploy-badge {
-      display: inline-block;
-      font-size: 0.7rem;
-      font-weight: 800;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      padding: 4px 10px;
-      border-radius: 4px;
-      background: var(--ink);
-      color: var(--amber-bright);
-      margin-bottom: 10px;
-    }
-
-    .deploy-title {
-      margin: 0;
-      font-family: Impact, 'Arial Black', sans-serif;
-      font-size: 1.5rem;
-      letter-spacing: 1.2px;
-      text-transform: uppercase;
-      color: var(--paper);
-      text-shadow: 2px 2px 0 var(--ink);
-    }
-
-    .deploy-text {
-      margin: 10px 0 18px;
-      font-size: 0.9rem;
-      color: var(--muted);
-      line-height: 1.45;
-    }
-
-    .deploy-route {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.82rem;
-      color: var(--amber-bright);
-      background: var(--ink);
-      padding: 2px 6px;
-      border-radius: 4px;
-    }
-
-    .deploy-close {
-      width: 100%;
-      padding: 11px 16px;
-      background: linear-gradient(180deg, var(--amber-bright), var(--amber));
-      color: var(--ink);
-      font-family: Impact, 'Arial Black', sans-serif;
-      font-size: 1rem;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      border: 3px solid var(--ink);
-      border-radius: 8px;
-      box-shadow: 0 4px 0 var(--ink);
-      cursor: pointer;
-    }
-
-    .deploy-close:active {
-      transform: translateY(3px);
-      box-shadow: 0 1px 0 var(--ink);
-    }
   </style>
 </head>
 <body>
   <main class="container">
     <header class="header">
-      <div class="logo-frame" id="logoFrame" role="button" tabindex="0" aria-label="Upload and preview your clan logo">
-        <input type="file" id="logoInput" accept="image/*" hidden />
-        <div class="logo-placeholder" id="logoPlaceholder">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="17 8 12 3 7 8" />
-            <line x1="12" y1="3" x2="12" y2="15" />
-          </svg>
-          <span class="logo-placeholder-text">CLICK TO PREVIEW YOUR CLAN LOGO (logo.png)</span>
-        </div>
-        <img id="logoPreview" class="logo-preview-img" alt="Clan Logo Preview" hidden />
-        <span class="logo-change-pill" id="logoChangePill" hidden>Change Logo</span>
+      <div class="logo-frame">
+        <img src="logo.png" alt="Clan Logo" />
       </div>
       <h1 class="title">Skully's Arcade</h1>
       <p class="subtitle">Select Your Deployment</p>
@@ -689,7 +489,7 @@
             <p class="game-desc">Blast through enemy lines in this side-scrolling skeleton shooter.</p>
           </div>
         </div>
-        <a href="revenge/" class="play-btn" data-deploy="revenge" data-title="Skully's Revenge">Deploy &rarr;</a>
+        <a href="revenge/" class="play-btn">Deploy &rarr;</a>
       </article>
 
       <!-- Game 2: Skully's Defense -->
@@ -707,7 +507,7 @@
             <p class="game-desc">Build turrets, hold the sectors, and defend HQ against relentless waves.</p>
           </div>
         </div>
-        <a href="defense/" class="play-btn btn-defense" data-deploy="defense" data-title="Skully's Defense">Deploy &rarr;</a>
+        <a href="defense/" class="play-btn btn-defense">Deploy &rarr;</a>
       </article>
 
       <!-- Game 3: Skully's Pinball -->
@@ -715,21 +515,21 @@
         <div class="card-top">
           <div class="game-icon icon-pinball" aria-hidden="true">
             <svg viewBox="0 0 24 24">
-              <rect x="4" y="2.5" width="16" height="19" rx="3" />
-              <circle cx="9.5" cy="8" r="1.6" />
-              <circle cx="14.5" cy="8" r="1.6" />
-              <circle cx="12" cy="12" r="1.4" />
-              <line x1="7" y1="16.5" x2="10.8" y2="18.2" />
-              <line x1="17" y1="16.5" x2="13.2" y2="18.2" />
+              <rect x="4" y="2" width="16" height="20" rx="3" />
+              <circle cx="9.5" cy="8.5" r="2" />
+              <circle cx="15" cy="7.5" r="1.5" />
+              <circle cx="12.5" cy="12.5" r="1.5" />
+              <line x1="7" y1="17" x2="10.5" y2="19" />
+              <line x1="17" y1="17" x2="13.5" y2="19" />
             </svg>
           </div>
           <div class="card-info">
             <span class="tag">Arcade Pinball</span>
             <h2 class="game-title">Skully's Pinball</h2>
-            <p class="game-desc">Flip, ricochet, and rack up massive combos on the tactical pinball table.</p>
+            <p class="game-desc">Launch steel, rack up combos, and keep the ball alive in the bone zone.</p>
           </div>
         </div>
-        <a href="pinball/" class="play-btn btn-pinball" data-deploy="pinball" data-title="Skully's Pinball">Deploy &rarr;</a>
+        <a href="pinball/" class="play-btn btn-pinball">Deploy &rarr;</a>
       </article>
     </section>
 
@@ -753,76 +553,14 @@
 
     <footer class="dog-tag">
       <div class="credit-line">Made by Wanders</div>
-      <a class="discord-pill" href="https://discord.gg/BadCompanyClan" target="_blank" rel="noopener noreferrer">
+      <a class="discord-pill" href="[https://discord.gg/BadCompanyClan](https://discord.gg/BadCompanyClan)" target="_blank" rel="noopener noreferrer">
         Discord.gg/Badcompanyclan
       </a>
     </footer>
   </main>
 
-  <!-- Demo Deployment Modal -->
-  <div class="deploy-backdrop" id="deployBackdrop" role="dialog" aria-modal="true" aria-labelledby="deployTitle">
-    <div class="deploy-modal" id="deployModal">
-      <span class="deploy-badge">Live Preview Mode</span>
-      <h3 class="deploy-title" id="deployTitle">Deploying...</h3>
-      <p class="deploy-text" id="deployText">
-        Stand by, soldier!
-      </p>
-      <button type="button" class="deploy-close" id="deployCloseBtn">Return to HQ</button>
-    </div>
-  </div>
-
+  <script src="leaderboard.js"></script>
   <script>
-    /* Inline mock implementation of SkullyLeaderboard for standalone preview */
-    const SkullyLeaderboard = (() => {
-      const MOCK_SCORES = {
-        revenge: [
-          { name: "Wanders", score: 48920 },
-          { name: "SkullyPrime", score: 44150 },
-          { name: "Sarge_99", score: 39800 },
-          { name: "GhostOp", score: 35410 },
-          { name: "BoneCrusher", score: 31290 },
-          { name: "ViperActual", score: 28750 },
-          { name: "ReaperX", score: 24600 },
-          { name: "PvtParts", score: 21340 },
-          { name: "Ironclad", score: 18900 },
-          { name: "Rook", score: 15420 }
-        ],
-        defense: [
-          { name: "Bastion", score: 62400 },
-          { name: "Wanders", score: 58950 },
-          { name: "TurretKing", score: 54120 },
-          { name: "FortKnox", score: 49800 },
-          { name: "WallBreaker", score: 45310 },
-          { name: "Sarge_99", score: 41050 },
-          { name: "BunkerBuster", score: 37680 },
-          { name: "Sapper", score: 33200 },
-          { name: "HoldTheLine", score: 29450 },
-          { name: "Cadet01", score: 24110 }
-        ],
-        pinball: [
-          { name: "Wanders", score: 1482500 },
-          { name: "TiltMaster", score: 1340900 },
-          { name: "FlipperKing", score: 1195400 },
-          { name: "SkullyPrime", score: 1048200 },
-          { name: "Ricochet", score: 912750 },
-          { name: "BumperOps", score: 785300 },
-          { name: "Sarge_99", score: 654100 },
-          { name: "SilverBall", score: 528900 },
-          { name: "Ironclad", score: 419600 },
-          { name: "Rook", score: 310200 }
-        ]
-      };
-
-      async function getTopScores(game, limit = 10) {
-        // Simulate ~250ms network request to HQ
-        await new Promise((resolve) => setTimeout(resolve, 250));
-        const list = MOCK_SCORES[game] || [];
-        return list.slice(0, limit);
-      }
-
-      return { getTopScores };
-    })();
-
     let currentGame = "revenge";
     const lbList = document.getElementById("lbList");
     const lbTabs = document.querySelectorAll(".lb-tab");
@@ -879,68 +617,11 @@
     lbRefreshBtn.addEventListener("click", () => loadLeaderboard(currentGame));
     loadLeaderboard(currentGame);
 
-    /* Intercept Deploy buttons for standalone preview */
-    const deployBackdrop = document.getElementById("deployBackdrop");
-    const deployModal = document.getElementById("deployModal");
-    const deployTitle = document.getElementById("deployTitle");
-    const deployText = document.getElementById("deployText");
-    const deployCloseBtn = document.getElementById("deployCloseBtn");
-
-    document.querySelectorAll(".play-btn").forEach(btn => {
-      btn.addEventListener("click", (e) => {
-        e.preventDefault();
-        const gameKey = btn.dataset.deploy;
-        const gameName = btn.dataset.title;
-        const route = btn.getAttribute("href");
-
-        deployModal.classList.toggle("is-defense", gameKey === "defense");
-        deployModal.classList.toggle("is-pinball", gameKey === "pinball");
-        deployTitle.textContent = `Deploying to ${gameName}...`;
-        deployText.innerHTML = `Sub-game route <span class="deploy-route">${route}</span> is mocked in this standalone preview.`;
-        deployBackdrop.classList.add("open");
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
       });
-    });
-
-    /* Interactive Clan Logo Upload Preview */
-    const logoFrame = document.getElementById("logoFrame");
-    const logoInput = document.getElementById("logoInput");
-    const logoPlaceholder = document.getElementById("logoPlaceholder");
-    const logoPreview = document.getElementById("logoPreview");
-    const logoChangePill = document.getElementById("logoChangePill");
-
-    logoFrame.addEventListener("click", () => logoInput.click());
-    logoFrame.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        logoInput.click();
-      }
-    });
-
-    logoInput.addEventListener("change", (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        logoPreview.src = ev.target.result;
-        logoPreview.hidden = false;
-        logoPlaceholder.hidden = true;
-        logoChangePill.hidden = false;
-      };
-      reader.readAsDataURL(file);
-    });
-
-    function closeDeployModal() {
-      deployBackdrop.classList.remove("open");
     }
-
-    deployCloseBtn.addEventListener("click", closeDeployModal);
-    deployBackdrop.addEventListener("click", (e) => {
-      if (e.target === deployBackdrop) closeDeployModal();
-    });
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeDeployModal();
-    });
   </script>
 </body>
 </html>
-```
