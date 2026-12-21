@@ -327,11 +327,13 @@
             // =========================================================
             // GLOBAL LEADERBOARD CONFIG (FIREBASE REALTIME DATABASE)
             // =========================================================
-            const LEADERBOARD_CONFIG = {
-                rtdbUrl: 'https://bad-wanders-default-rtdb.firebaseio.com',
-                node: 'leaderboards/trench_escape',
-                topLimit: 10
-            };
+const LEADERBOARD_CONFIG = {
+  rtdbUrl: 'https://skullys-arcade-default-rtdb.europe-west1.firebasedatabase.app',
+  node: 'leaderboard/trench_escape',
+  localKey: 'skully_trench_escape_scores_v1',
+  callsignKey: 'skully_arcade_callsign'
+};
+
             const CALLSIGN_STORAGE_KEY = 'skully_trench_callsign';
             const LOCAL_SCORES_KEY = 'skully_trench_local_scores';
             let lastSubmittedEntryId = null;
