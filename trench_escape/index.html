@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Skully's Trench Escape — Skully's Arcade</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #14120e; font-family: 'Courier New', monospace; color: #f4e8c1; touch-action: none; }
+    #game-canvas { display: block; width: 100%; height: 100%; }
+
+    /* Top HUD */
+    #hud {
+      position: fixed; top: 0; left: 0; right: 0;
+      display: none; justify-content: space-between; align-items: flex-start;
+      padding: 10px 14px; pointer-events: none; z-index: 10;
+    }
+    .hud-box {
+      background: rgba(18, 15, 11, 0.78);
+      border: 1px solid #8a7345;
+      padding: 6px 10px;
+      border-radius: 4px;
+      font-size: 13px;
+      line-height: 1.3;
+      text-shadow: 1px 1px 0 #000;
+    }
+    .hud-val { color: #ffd15c; font-weight: bold; font-size: 16px; }
+    .hud-actions { display: flex; gap: 6px; pointer-events: auto; }
+    .hud-btn {
+      background: rgba(34, 28, 20, 0.9);
+      border: 1px solid #b59449;
+      color: #f4e8c1;
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: bold;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .hud-btn:active { background: #b59449; color: #14120e; }
+
+    /* Top-screen floating score popup */
+    #popup-layer {
+      position: fixed; top: 56px; left: 0; right: 0;
+      display: flex; flex-direction: column; align-items: center;
+      pointer-events: none; z-index: 12;
+    }
+    .score-popup {
+      font-weight: bold; font-size: 18px; color: #ffd15c;
+      text-shadow: 0 2px 4px #000;
+      animation: popUp 0.9s ease-out forwards;
+    }
+    @keyframes popUp {
+      0% { opacity: 1; transform: translateY(0) scale(1.1); }
+      100% { opacity: 0; transform: translateY(-28px) scale(0.95); }
+    }
+
+    /* Sector Banner */
+    #sector-banner {
+      position: fixed; top: 22%; left: 50%; transform: translateX(-50%);
+      background: rgba(140, 22, 16, 0.9); border: 2px solid #ffd15c;
+      padding: 8px 20px; font-size: 18px; font-weight: bold; letter-spacing: 2px;
+      display: none; z-index: 14; pointer-events: none; text-align: center;
+    }
+
+    /* Overlays */
+    .overlay {
+      position: fixed; inset: 0;
+      background: radial-gradient(circle at center, rgba(28,22,15,0.82), rgba(10,8,6,0.96));
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 20px; z-index: 20; text-align: center;
+    }
+    .hidden { display: none !important; }
+    h1 {
+      font-size: clamp(26px, 6vw, 48px);
+      color: #ffd15c; text-shadow: 3px 3px 0 #5a120d, 0 0 20px rgba(255,160,40,0.4);
+      letter-spacing: 2px; margin-bottom: 6px;
+    }
+    .subtitle { font-size: 13px; color: #cbb88f; margin-bottom: 18px; letter-spacing: 1px; }
+    .callsign-row { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; justify-content: center; }
+    input[type="text"] {
+      background: #1b1610; border: 1px solid #b59449; color: #ffd15c;
+      padding: 8px 12px; font-family: inherit; font-size: 14px; border-radius: 4px;
+      width: 190px; text-transform: uppercase;
+    }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+    .btn {
+      background: #b59449; color: #14120e; border: 2px solid #ffd15c;
+      padding: 11px 22px; font-family: inherit; font-size: 15px; font-weight: bold;
+      letter-spacing: 1px; border-radius: 4px; cursor: pointer; text-decoration: none;
+      display: inline-block;
+    }
+    .btn:hover { background: #ffd15c; }
+    .btn-danger { background: #9e2a22; border-color: #ff6e5e; color: #fff; }
+    .btn-danger:hover { background: #c93b30; }
+    .btn-dark { background: #262017; border-color: #8a7345; color: #f4e8c1; }
+    .btn-dark:hover { background: #3b3122; }
+
+    .controls-hint {
+      margin-top: 16px; font-size: 12px; color: #a89978; line-height: 1.5;
+    }
+    .stat-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+      margin: 12px 0 16px; width: min(340px, 90vw);
+    }
+    .stat-card {
+      background: rgba(25,20,14,0.9); border: 1px solid #8a7345; padding: 10px; border-radius: 4px;
+    }
+    .stat-card span { display: block; font-size: 11px; color: #a89978; }
+    .stat-card strong { font-size: 20px; color: #ffd15c; }
+
+    /* Leaderboard Modal */
+    .lb-panel {
+      background: #17130d; border: 2px solid #b59449; border-radius: 6px;
+      padding: 18px; width: min(440px, 94vw); max-height: 82vh; overflow-y: auto;
+    }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; }
+    th, td { padding: 7px 6px; border-bottom: 1px solid #3c3222; text-align: left; }
+    th { color: #ffd15c; font-size: 11px; text-transform: uppercase; }
+    tr.me { background: rgba(255, 209, 92, 0.16); color: #ffd15c; font-weight: bold; }
+    .status-line { font-size: 12px; color: #cbb88f; margin-top: 6px; min-height: 16px; }
+  </style>
+</head>
+<body>
+
+  <canvas id="game-canvas"></canvas>
+
+  <!-- In-Game HUD -->
+  <div id="hud">
+    <div class="hud-box">
+      <div>DIST: <span id="hud-dist" class="hud-val">0m</span> | BIOME: <span id="hud-biome">TRENCH</span></div>
+      <div>SCORE: <span id="hud-score" class="hud-val">0</span> | TAGS: <span id="hud-tags">0</span> <span id="hud-vest" style="color:#6ee7ff; display:none;">[VEST]</span></div>
+    </div>
+    <div class="hud-actions">
+      <button id="hud-mute-btn" class="hud-btn" type="button">🔊 SFX</button>
+      <button id="hud-menu-btn" class="hud-btn" type="button">MAIN MENU</button>
+    </div>
+  </div>
+
+  <div id="popup-layer"></div>
+  <div id="sector-banner">SECTOR 2 — ESCALATION!</div>
+
+  <!-- Title / Main Menu -->
+  <div id="title-overlay" class="overlay">
+    <h1>SKULLY'S TRENCH ESCAPE</h1>
+    <div class="subtitle">BAD COMPANY // SKULLY'S ARCADE</div>
+    <div class="callsign-row">
+      <input id="callsign-input" type="text" maxlength="16" placeholder="CALLSIGN (e.g. WANDERS)" />
+    </div>
+    <div class="btn-row">
+      <button id="deploy-btn" class="btn btn-danger" type="button">DEPLOY</button>
+      <button id="open-lb-btn" class="btn btn-dark" type="button">LEADERBOARD</button>
+      <a class="btn btn-dark" href="https://bad-wanders.github.io/" target="_top">BACK TO ARCADE</a>
+    </div>
+    <div class="controls-hint">
+      Swipe or use Arrow Keys / WASD to dodge &nbsp;|&nbsp; UP: Jump &nbsp;|&nbsp; DOWN: Slide<br />
+      500m Biome Shifts &bull; 2000m Jeep Escape &bull; 3000m+ Bayonet Chargers
+    </div>
+    <div id="title-status" class="status-line"></div>
+  </div>
+
+  <!-- Game Over Overlay -->
+  <div id="gameover-overlay" class="overlay hidden">
+    <h1>K.I.A.</h1>
+    <div class="subtitle">SKULLY HAS BEEN BLOWN TO BONES</div>
+    <div class="stat-grid">
+      <div class="stat-card"><span>SCORE</span><strong id="go-score">0</strong></div>
+      <div class="stat-card"><span>DISTANCE</span><strong id="go-dist">0m</strong></div>
+      <div class="stat-card"><span>DOG TAGS</span><strong id="go-tags">0</strong></div>
+      <div class="stat-card"><span>SECTOR</span><strong id="go-sector">1</strong></div>
+    </div>
+    <div class="callsign-row">
+      <input id="go-callsign" type="text" maxlength="16" placeholder="CALLSIGN" />
+      <button id="submit-score-btn" class="btn btn-dark" type="button">SUBMIT</button>
+    </div>
+    <div id="go-status" class="status-line"></div>
+    <div class="btn-row">
+      <button id="redeploy-btn" class="btn btn-danger" type="button">REDEPLOY</button>
+      <button id="go-lb-btn" class="btn btn-dark" type="button">LEADERBOARD</button>
+      <button id="go-menu-btn" class="btn btn-dark" type="button">MAIN MENU</button>
+    </div>
+  </div>
+
+  <!-- Leaderboard Modal -->
+  <div id="lb-overlay" class="overlay hidden">
+    <div class="lb-panel">
+      <h2 style="color:#ffd15c; margin-bottom:4px;">GLOBAL LEADERBOARD</h2>
+      <div id="lb-status" class="status-line">Loading scores...</div>
+      <table>
+        <thead>
+          <tr><th>#</th><th>Callsign</th><th>Score</th><th>Dist</th></tr>
+        </thead>
+        <tbody id="lb-body"></tbody>
+      </table>
+      <div class="btn-row">
+        <button id="lb-close-btn" class="btn btn-dark" type="button">CLOSE</button>
+        <button id="lb-menu-btn" class="btn btn-dark" type="button">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script>
+    /*************************************************************************
+     * LEADERBOARD CONFIG — Replace rtdbUrl with your Firebase RTDB URL
+     *************************************************************************/
+    const LEADERBOARD_CONFIG = {
+      rtdbUrl: 'https://bad-wanders-default-rtdb.firebaseio.com',
+      node: 'leaderboards/trench_escape',
+      localKey: 'skully_trench_escape_scores_v1',
+      callsignKey: 'skully_arcade_callsign'
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    // Elements
+    const canvas = $('game-canvas');
+    const hud = $('hud');
+    const hudDist = $('hud-dist');
+    const hudBiome = $('hud-biome');
+    const hudScore = $('hud-score');
+    const hudTags = $('hud-tags');
+    const hudVest = $('hud-vest');
+    const popupLayer = $('popup-layer');
+    const sectorBanner = $('sector-banner');
+    const titleOverlay = $('title-overlay');
+    const gameoverOverlay = $('gameover-overlay');
+    const lbOverlay = $('lb-overlay');
+    const callsignInput = $('callsign-input');
+    const goCallsignInput = $('go-callsign');
+
+    // Load saved callsign
+    const savedCallsign = (localStorage.getItem(LEADERBOARD_CONFIG.callsignKey) || '').toUpperCase();
+    callsignInput.value = savedCallsign;
+    goCallsignInput.value = savedCallsign;
+
+    function getCallsign() {
+      const val = (goCallsignInput.value || callsignInput.value || '').trim().toUpperCase().slice(0, 16);
+      if (val) localStorage.setItem(LEADERBOARD_CONFIG.callsignKey, val);
+      callsignInput.value = val;
+      goCallsignInput.value = val;
+      return val;
+    }
+
+    /*************************************************************************
+     * AUDIO ENGINE — Intense war-drum/brass soundtrack + Jeep engine + SFX
+     *************************************************************************/
+    let audioCtx = null;
+    let muted = false;
+    let musicTimer = null;
+    let beatStep = 0;
+    let jeepOsc = null;
+    let jeepGain = null;
+
+    function initAudio() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+      } catch (_) {}
+    }
+
+    function stopJeepEngine() {
+      try {
+        if (jeepGain && audioCtx) jeepGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.08);
+        if (jeepOsc) { jeepOsc.stop(); jeepOsc.disconnect(); jeepOsc = null; jeepGain = null; }
+      } catch (_) {}
+    }
+
+    function startJeepEngine() {
+      if (muted || !audioCtx || jeepOsc) return;
+      try {
+        jeepOsc = audioCtx.createOscillator();
+        jeepGain = audioCtx.createGain();
+        jeepOsc.type = 'sawtooth';
+        jeepOsc.frequency.value = 52;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 180;
+        jeepGain.gain.value = 0.06;
+        jeepOsc.connect(filter);
+        filter.connect(jeepGain);
+        jeepGain.connect(audioCtx.destination);
+        jeepOsc.start();
+      } catch (_) {}
+    }
+
+    function playTone(freq, dur, type = 'square', vol = 0.08, endFreq = null) {
+      if (muted || !audioCtx) return;
+      try {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + dur);
+        g.gain.setValueAtTime(vol, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch (_) {}
+    }
+
+    function playNoiseBurst(dur = 0.18, vol = 0.12) {
+      if (muted || !audioCtx) return;
+      try {
+        const len = Math.floor(audioCtx.sampleRate * dur);
+        const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        const g = audioCtx.createGain();
+        g.gain.value = vol;
+        src.connect(g);
+        g.connect(audioCtx.destination);
+        src.start();
+      } catch (_) {}
+    }
+
+    function stopMusicLoop() {
+      if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
+      stopJeepEngine();
+    }
+
+    function tickMusic() {
+      if (state !== 'playing' && state !== 'intro') return;
+      if (!muted && audioCtx) {
+        const step = beatStep % 16;
+        // War-drum kick
+        if (step % 4 === 0 || step === 14) playTone(95, 0.14, 'triangle', 0.16, 36);
+        // Marching snare roll
+        if (step % 4 === 2 || step === 11 || step === 15) playNoiseBurst(0.07, 0.06);
+        // Intense brass stab
+        if (step === 0 || step === 6 || step === 12) {
+          const bassNote = step === 6 ? 110 : (step === 12 ? 98 : 82.4);
+          playTone(bassNote, 0.22, 'sawtooth', 0.045, bassNote * 0.96);
+        }
+        // High-tempo tension arpeggio
+        const arp = [220, 261.6, 329.6, 293.6][step % 4];
+        if (step % 2 === 1) playTone(arp * (1 + (sector - 1) * 0.06), 0.07, 'square', 0.025);
+        beatStep++;
+      }
+      const tempoMs = Math.max(95, 195 - (speed - 22) * 3.2 - (sector - 1) * 14);
+      musicTimer = setTimeout(tickMusic, tempoMs);
+    }
+
+    function toggleMute() {
+      muted = !muted;
+      $('hud-mute-btn').textContent = muted ? '🔇 MUTE' : '🔊 SFX';
+      if (muted) stopJeepEngine();
+      else if (inJeep && state === 'playing') startJeepEngine();
+    }
+
+    /*************************************************************************
+     * LEADERBOARD HELPERS
+     *************************************************************************/
+    function getLocalScores() {
+      try { return JSON.parse(localStorage.getItem(LEADERBOARD_CONFIG.localKey) || '[]'); }
+      catch (_) { return []; }
+    }
+    function saveLocalScore(entry) {
+      const list = getLocalScores();
+      list.push(entry);
+      list.sort((a, b) => b.score - a.score);
+      localStorage.setItem(LEADERBOARD_CONFIG.localKey, JSON.stringify(list.slice(0, 20)));
+    }
+
+    async function fetchLeaderboard() {
+      const statusEl = $('lb-status');
+      statusEl.textContent = 'Syncing global leaderboard...';
+      try {
+        const res = await fetch(`${LEADERBOARD_CONFIG.rtdbUrl}/${LEADERBOARD_CONFIG.node}.json`);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const rows = data ? Object.values(data) : [];
+        rows.sort((a, b) => (b.score || 0) - (a.score || 0));
+        statusEl.textContent = rows.length ? `Top ${Math.min(10, rows.length)} Global Scores` : 'No scores yet — be first!';
+        return rows.slice(0, 10);
+      } catch (_) {
+        const local = getLocalScores().slice(0, 10);
+        statusEl.textContent = 'Offline mode — showing local scores';
+        return local;
+      }
+    }
+
+    async function submitScore(name, finalScore, finalDist) {
+      const cleanName = (name || 'SOLDIER').toUpperCase().slice(0, 16);
+      const entry = { name: cleanName, score: Math.floor(finalScore), dist: Math.floor(finalDist), ts: Date.now() };
+      saveLocalScore(entry);
+      const statusEl = $('go-status');
+      statusEl.textContent = 'Syncing score...';
+      try {
+        const res = await fetch(`${LEADERBOARD_CONFIG.rtdbUrl}/${LEADERBOARD_CONFIG.node}.json`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(entry)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        statusEl.textContent = 'Score Deployed to Global Leaderboard!';
+      } catch (_) {
+        statusEl.textContent = 'Saved locally (offline mode).';
+      }
+    }
+
+    async function openLeaderboard(highlightName = '') {
+      lbOverlay.classList.remove('hidden');
+      const tbody = $('lb-body');
+      tbody.innerHTML = '';
+      const rows = await fetchLeaderboard();
+      rows.forEach((r, idx) => {
+        const tr = document.createElement('tr');
+        if (highlightName && r.name === highlightName) tr.className = 'me';
+        tr.innerHTML = `<td>${idx + 1}</td><td>${r.name || 'ANON'}</td><td>${r.score || 0}</td><td>${r.dist || 0}m</td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    /*************************************************************************
+     * THREE.JS SCENE SETUP
+     *************************************************************************/
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x2d261c);
+    scene.fog = new THREE.FogExp2(0x2d261c, 0.018);
+
+    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 160);
+    camera.position.set(0, 4.4, 8.5);
+    camera.lookAt(0, 1.4, -10);
+
+    const hemi = new THREE.HemisphereLight(0xffdfb0, 0x2b2218, 1.1);
+    scene.add(hemi);
+    const dir = new THREE.DirectionalLight(0xffeed0, 1.15);
+    dir.position.set(12, 24, 10);
+    scene.add(dir);
+
+    const LANE_X = [-2.6, 0, 2.6];
+    let state = 'menu'; // menu | intro | playing | gameover
+    let distance = 0;
+    let score = 0;
+    let tags = 0;
+    let sector = 1;
+    let speed = 22;
+    let lane = 1;
+    let targetX = 0;
+    let playerY = 0;
+    let velY = 0;
+    let sliding = false;
+    let slideTimer = 0;
+    let hasVest = false;
+    let inJeep = false;
+    let stumbleTimer = 0;
+    let chaserZ = 4.6;
+    let introTimer = 0;
+    let shakeTimer = 0;
+    let spawnCooldown = 0;
+    let tagCooldown = 0;
+    let artCooldown = 2.6;
+    let envScroll = 0;
+    let lastBiome = '';
+
+    // Groups
+    const envSegments = [];
+    const obstacles = [];
+    const pickups = [];
+    const artillery = [];
+    const planes = [];
+    const bgRunners = [];
+    const boneParticles = [];
+
+    // Ground/Wall Materials
+    const matMud = new THREE.MeshStandardMaterial({ color: 0x3b2d1f, roughness: 1 });
+    const matRoad = new THREE.MeshStandardMaterial({ color: 0x2f3033, roughness: 0.9 });
+    const matWood = new THREE.MeshStandardMaterial({ color: 0x5c4028, roughness: 0.95 });
+    const matSandbag = new THREE.MeshStandardMaterial({ color: 0x8f7d5b, roughness: 1 });
+    const matBone = new THREE.MeshStandardMaterial({ color: 0xf2ead7, roughness: 0.5 });
+    const matOlive = new THREE.MeshStandardMaterial({ color: 0x4b5637, roughness: 0.8 });
+    const matGerman = new THREE.MeshStandardMaterial({ color: 0x495452, roughness: 0.8 });
+    const matSteel = new THREE.MeshStandardMaterial({ color: 0x62666b, metalness: 0.5, roughness: 0.5 });
+    const matFire = new THREE.MeshBasicMaterial({ color: 0xff6a1a });
+    const matGold = new THREE.MeshStandardMaterial({ color: 0xffd15c, metalness: 0.7, roughness: 0.3 });
+    const matVest = new THREE.MeshStandardMaterial({ color: 0x2c6e8a, roughness: 0.4 });
+    const matTree = new THREE.MeshStandardMaterial({ color: 0x3a2a1e, roughness: 1 });
+    const matRuins = new THREE.MeshStandardMaterial({ color: 0x5a5248, roughness: 0.95 });
+
+    // Build Boney Skully with exposed rib cage
+    function buildSkully() {
+      const g = new THREE.Group();
+      const skull = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.65, 0.65), matBone);
+      skull.position.y = 2.05;
+      g.add(skull);
+      // Helmet
+      const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), matOlive);
+      helmet.position.y = 2.24;
+      g.add(helmet);
+      // Spine + Rib cage
+      const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.9, 6), matBone);
+      spine.position.y = 1.3;
+      g.add(spine);
+      for (let i = 0; i < 4; i++) {
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.68 - i * 0.05, 0.09, 0.32), matBone);
+        rib.position.y = 1.56 - i * 0.16;
+        g.add(rib);
+      }
+      // Wearable vest mesh (toggled)
+      const vestMesh = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.66, 0.44), matVest);
+      vestMesh.position.y = 1.35;
+      vestMesh.visible = false;
+      g.add(vestMesh);
+      g.userData.vestMesh = vestMesh;
+
+      // Pelvis & legs
+      const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.2, 0.3), matBone);
+      pelvis.position.y = 0.85;
+      g.add(pelvis);
+
+      const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.85, 6), matBone);
+      legL.position.set(-0.2, 0.42, 0);
+      const legR = legL.clone();
+      legR.position.x = 0.2;
+      g.add(legL, legR);
+      g.userData.legL = legL;
+      g.userData.legR = legR;
+
+      const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.72, 6), matBone);
+      armL.position.set(-0.46, 1.3, 0);
+      const armR = armL.clone();
+      armR.position.x = 0.46;
+      g.add(armL, armR);
+      g.userData.armL = armL;
+      g.userData.armR = armR;
+      return g;
+    }
+
+    function buildJeep() {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.8, 3.2), matOlive);
+      body.position.y = 0.75;
+      g.add(body);
+      const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.65, 0.12), matSteel);
+      windshield.position.set(0, 1.42, -0.35);
+      g.add(windshield);
+      const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.32, 10);
+      wheelGeo.rotateZ(Math.PI / 2);
+      const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a });
+      [[-1.02, 0.42, 1.0], [1.02, 0.42, 1.0], [-1.02, 0.42, -1.0], [1.02, 0.42, -1.0]].forEach(([x, y, z]) => {
+        const w = new THREE.Mesh(wheelGeo, wheelMat);
+        w.position.set(x, y, z);
+        g.add(w);
+      });
+      g.visible = false;
+      return g;
+    }
+
+    function buildSoldier(colorMat = matGerman, withBayonet = false) {
+      const g = new THREE.Group();
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.85, 0.38), colorMat);
+      torso.position.y = 1.25;
+      g.add(torso);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.44, 0.44), new THREE.MeshStandardMaterial({ color: 0xd9b391 }));
+      head.position.y = 1.92;
+      g.add(head);
+      const helm = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), matSteel);
+      helm.position.y = 2.06;
+      g.add(helm);
+      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.82, 0.24), colorMat);
+      legL.position.set(-0.18, 0.42, 0);
+      const legR = legL.clone();
+      legR.position.x = 0.18;
+      g.add(legL, legR);
+      g.userData.legL = legL;
+      g.userData.legR = legR;
+      if (withBayonet) {
+        const rifle = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 1.45), matWood);
+        rifle.position.set(0.38, 1.32, 0.55);
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.08, 0.6), matSteel);
+        blade.position.set(0.38, 1.32, 1.45);
+        g.add(rifle, blade);
+      }
+      return g;
+    }
+
+    const player = buildSkully();
+    scene.add(player);
+    const jeep = buildJeep();
+    scene.add(jeep);
+    const chaser = buildSoldier(matGerman, true);
+    chaser.position.set(0, 0, chaserZ);
+    scene.add(chaser);
+
+    // Overhead Planes
+    for (let i = 0; i < 2; i++) {
+      const p = new THREE.Group();
+      const fus = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.5, 4.2), matSteel);
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.14, 1.1), matOlive);
+      p.add(fus, wing);
+      p.position.set(-18 + i * 28, 16 + i * 3, -35 - i * 25);
+      scene.add(p);
+      planes.push(p);
+    }
+
+    // Biome helper
+    function getBiome(d) {
+      const m = d % 3000;
+      if (m < 500) return 'TRENCH';
+      if (m < 1000) return 'NO MANS LAND';
+      if (m < 1500) return 'FOREST';
+      if (m < 2000) return 'VILLAGE';
+      return 'JEEP ROAD';
+    }
+
+    function buildEnvSegment(z, biome) {
+      const g = new THREE.Group();
+      g.position.z = z;
+      const isRoad = biome === 'JEEP ROAD';
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.4, 12), isRoad ? matRoad : matMud);
+      floor.position.y = -0.2;
+      g.add(floor);
+
+      if (biome === 'TRENCH') {
+        // Full earthen trench walls + sandbags + duckboards
+        const duck = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.08, 11.6), matWood);
+        duck.position.y = 0.04;
+        g.add(duck);
+        [-5.2, 5.2].forEach((x) => {
+          const wall = new THREE.Mesh(new THREE.BoxGeometry(1.6, 3.8, 12), matMud);
+          wall.position.set(x, 1.7, 0);
+          g.add(wall);
+          const bag = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.65, 11.5), matSandbag);
+          bag.position.set(x * 0.96, 3.7, 0);
+          g.add(bag);
+        });
+      } else if (biome === 'NO MANS LAND') {
+        // Continuous barbed wire edges on muddy ground (no craters)
+        [-4.6, 4.6].forEach((x) => {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.3, 6), matWood);
+          post.position.set(x, 0.65, 0);
+          g.add(post);
+          const wire = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.04, 6, 10), matSteel);
+          wire.position.set(x, 0.65, 2.5);
+          wire.rotation.y = Math.PI / 2;
+          g.add(wire);
+          const wire2 = wire.clone();
+          wire2.position.z = -2.5;
+          g.add(wire2);
+        });
+      } else if (biome === 'FOREST') {
+        [-5.6, 5.6].forEach((x) => {
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.6, 8.5, 7), matTree);
+          trunk.position.set(x, 4.2, -2);
+          g.add(trunk);
+          const trunk2 = trunk.clone();
+          trunk2.position.set(x * 1.15, 4.2, 3.5);
+          g.add(trunk2);
+        });
+      } else if (biome === 'VILLAGE') {
+        [-7.2, 7.2].forEach((x) => {
+          const bldg = new THREE.Mesh(new THREE.BoxGeometry(4.4, 6.2, 9.5), matRuins);
+          bldg.position.set(x, 3.1, 0);
+          g.add(bldg);
+        });
+      } else if (biome === 'JEEP ROAD') {
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.05, 5), matGold);
+        stripe.position.set(0, 0.03, 0);
+        g.add(stripe);
+      }
+      return g;
+    }
+
+    function clearWorldDynamic() {
+      [envSegments, obstacles, pickups, artillery, bgRunners, boneParticles].forEach((arr) => {
+        arr.forEach((obj) => scene.remove(obj));
+        arr.length = 0;
+      });
+    }
+
+    function rebuildInitialEnv() {
+      const biome = getBiome(distance);
+      for (let i = 0; i < 14; i++) {
+        const seg = buildEnvSegment(12 - i * 12, biome);
+        scene.add(seg);
+        envSegments.push(seg);
+      }
+    }
+
+    function showPopup(text) {
+      const el = document.createElement('div');
+      el.className = 'score-popup';
+      el.textContent = text;
+      popupLayer.appendChild(el);
+      setTimeout(() => el.remove(), 900);
+    }
+
+    function spawnObstacle(biome) {
+      const l = Math.floor(Math.random() * 3);
+      const x = LANE_X[l];
+      const z = -92;
+      let mesh, type = 'block';
+
+      if (biome === 'JEEP ROAD') {
+        // Blown-up burning tank obstacle
+        const tank = new THREE.Group();
+        const hull = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.0, 3.4), matSteel);
+        hull.position.y = 0.5;
+        hull.rotation.z = 0.12;
+        tank.add(hull);
+        const fire = new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.8, 6), matFire);
+        fire.position.set(0, 1.65, 0);
+        tank.add(fire);
+        mesh = tank;
+        type = 'tank';
+      } else if (distance >= 3000 && Math.random() < 0.38) {
+        // Charging German bayonet troop (lane-locked)
+        mesh = buildSoldier(matGerman, true);
+        type = 'bayonet';
+      } else if (biome === 'FOREST' && Math.random() < 0.5) {
+        // Branch connected to edge tree trunk to slide under
+        const br = new THREE.Group();
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(11.2, 0.55, 0.7), matTree);
+        beam.position.set(-x, 2.0, 0);
+        br.add(beam);
+        mesh = br;
+        type = 'slide';
+      } else if (biome === 'TRENCH' && Math.random() < 0.4) {
+        mesh = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.1, 0.9), matSandbag);
+        mesh.position.y = 0.55;
+        type = 'jump';
+      } else {
+        mesh = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.5, 1.4), biome === 'VILLAGE' ? matRuins : matWood);
+        mesh.position.y = 0.75;
+        type = 'block';
+      }
+
+      mesh.position.set(x, 0, z);
+      mesh.userData = { lane: l, type };
+      scene.add(mesh);
+      obstacles.push(mesh);
+    }
+
+    function spawnPickup() {
+      const l = Math.floor(Math.random() * 3);
+      const isVest = Math.random() < 0.14;
+      const geo = isVest ? new THREE.BoxGeometry(0.75, 0.85, 0.35) : new THREE.OctahedronGeometry(0.42, 0);
+      const mesh = new THREE.Mesh(geo, isVest ? matVest : matGold);
+      mesh.position.set(LANE_X[l], 1.25, -90);
+      mesh.userData = { kind: isVest ? 'vest' : 'tag' };
+      scene.add(mesh);
+      pickups.push(mesh);
+    }
+
+    function spawnArtillery() {
+      const l = Math.floor(Math.random() * 3);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.4, 1.35, 18), new THREE.MeshBasicMaterial({ color: 0xff2b20, side: THREE.DoubleSide }));
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(LANE_X[l], 0.08, -62);
+      ring.userData = { timer: Math.max(0.95, 1.45 - (sector - 1) * 0.12), lane: l };
+      scene.add(ring);
+      artillery.push(ring);
+    }
+
+    function spawnBoneBurst() {
+      for (let i = 0; i < 18; i++) {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.5, 0.14), matBone);
+        b.position.set(player.position.x, 1.4, player.position.z);
+        b.userData = {
+          vx: (Math.random() - 0.5) * 14,
+          vy: 4 + Math.random() * 10,
+          vz: (Math.random() - 0.5) * 14
+        };
+        scene.add(b);
+        boneParticles.push(b);
+      }
+    }
+
+    function resetRunState() {
+      distance = 0;
+      score = 0;
+      tags = 0;
+      sector = 1;
+      speed = 22;
+      lane = 1;
+      targetX = LANE_X[1];
+      playerY = 0;
+      velY = 0;
+      sliding = false;
+      slideTimer = 0;
+      hasVest = false;
+      inJeep = false;
+      stumbleTimer = 0;
+      chaserZ = 4.6;
+      shakeTimer = 0;
+      lastBiome = 'TRENCH';
+      jeep.visible = false;
+      player.visible = true;
+      player.rotation.set(0, 0, 0);
+      player.position.set(0, 0, 0);
+      player.userData.vestMesh.visible = false;
+      chaser.position.set(0, 0, chaserZ);
+      chaser.visible = true;
+      hudVest.style.display = 'none';
+      sectorBanner.style.display = 'none';
+      clearWorldDynamic();
+      rebuildInitialEnv();
+    }
+
+    function startGame() {
+      initAudio();
+      getCallsign();
+      resetRunState();
+      titleOverlay.classList.add('hidden');
+      gameoverOverlay.classList.add('hidden');
+      lbOverlay.classList.add('hidden');
+      hud.style.display = 'flex';
+      state = 'intro';
+      introTimer = 2.0;
+      stopMusicLoop();
+      beatStep = 0;
+      tickMusic();
+    }
+
+    function returnToMainMenu() {
+      state = 'menu';
+      stopMusicLoop();
+      resetRunState();
+      hud.style.display = 'none';
+      gameoverOverlay.classList.add('hidden');
+      lbOverlay.classList.add('hidden');
+      titleOverlay.classList.remove('hidden');
+      camera.position.set(0, 4.4, 8.5);
+      camera.lookAt(0, 1.4, -10);
+    }
+
+    function triggerGameOver() {
+      state = 'gameover';
+      stopMusicLoop();
+      playNoiseBurst(0.4, 0.25);
+      spawnBoneBurst();
+      player.visible = false;
+      jeep.visible = false;
+      hud.style.display = 'none';
+      $('go-score').textContent = Math.floor(score);
+      $('go-dist').textContent = `${Math.floor(distance)}m`;
+      $('go-tags').textContent = tags;
+      $('go-sector').textContent = sector;
+      $('go-status').textContent = '';
+      gameoverOverlay.classList.remove('hidden');
+      const cs = getCallsign();
+      if (cs) submitScore(cs, score, distance);
+    }
+
+    function hitObstacle() {
+      if (hasVest) {
+        hasVest = false;
+        player.userData.vestMesh.visible = false;
+        hudVest.style.display = 'none';
+        shakeTimer = 0.25;
+        playNoiseBurst(0.2, 0.16);
+        showPopup('VEST BROKEN!');
+        return;
+      }
+      if (stumbleTimer > 0) {
+        triggerGameOver();
+        return;
+      }
+      stumbleTimer = 3.2;
+      chaserZ = 2.1;
+      shakeTimer = 0.35;
+      playNoiseBurst(0.22, 0.18);
+      showPopup('STUMBLED!');
+    }
+
+    // Controls
+    function moveLeft() { if (state === 'playing' && lane > 0) { lane--; targetX = LANE_X[lane]; } }
+    function moveRight() { if (state === 'playing' && lane < 2) { lane++; targetX = LANE_X[lane]; } }
+    function doJump() { if (state === 'playing' && !inJeep && playerY <= 0.05) { velY = 12.2; sliding = false; playTone(260, 0.12, 'triangle', 0.08, 420); } }
+    function doSlide() { if (state === 'playing' && !inJeep) { sliding = true; slideTimer = 0.65; velY = Math.min(velY, -4); playNoiseBurst(0.08, 0.06); } }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') moveLeft();
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') moveRight();
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') doJump();
+      if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') doSlide();
+    });
+
+    let touchX = 0, touchY = 0;
+    window.addEventListener('touchstart', (e) => {
+      if (e.touches.length) { touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; }
+    }, { passive: true });
+    window.addEventListener('touchend', (e) => {
+      if (!e.changedTouches.length || state !== 'playing') return;
+      const dx = e.changedTouches[0].clientX - touchX;
+      const dy = e.changedTouches[0].clientY - touchY;
+      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 28) dx > 0 ? moveRight() : moveLeft();
+      else if (Math.abs(dy) > 28) dy < 0 ? doJump() : doSlide();
+    }, { passive: true });
+
+    // UI Bindings
+    $('deploy-btn').addEventListener('click', startGame);
+    $('redeploy-btn').addEventListener('click', startGame);
+    $('hud-mute-btn').addEventListener('click', toggleMute);
+    $('hud-menu-btn').addEventListener('click', returnToMainMenu);
+    $('go-menu-btn').addEventListener('click', returnToMainMenu);
+    $('lb-menu-btn').addEventListener('click', returnToMainMenu);
+    $('open-lb-btn').addEventListener('click', () => openLeaderboard(getCallsign()));
+    $('go-lb-btn').addEventListener('click', () => openLeaderboard(getCallsign()));
+    $('lb-close-btn').addEventListener('click', () => lbOverlay.classList.add('hidden'));
+    $('submit-score-btn').addEventListener('click', () => {
+      const cs = getCallsign();
+      if (!cs) { $('go-status').textContent = 'Enter a callsign first.'; return; }
+      submitScore(cs, score, distance);
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Main Loop
+    let prevTime = performance.now();
+    rebuildInitialEnv();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - prevTime) / 1000);
+      prevTime = now;
+
+      // Overhead planes
+      planes.forEach((p) => {
+        p.position.x += dt * 14;
+        if (p.position.x > 40) p.position.x = -40;
+      });
+
+      if (state === 'intro') {
+        introTimer -= dt;
+        camera.position.set(Math.sin(introTimer * 1.4) * 3.8, 2.8, 8.2 - (2.0 - introTimer) * 0.6);
+        camera.lookAt(0, 1.4, chaserZ - 2);
+        if (introTimer <= 0) state = 'playing';
+      } else if (state === 'playing') {
+        const biome = getBiome(distance);
+        const newSector = Math.floor(distance / 3000) + 1;
+        if (newSector > sector) {
+          sector = newSector;
+          sectorBanner.textContent = `SECTOR ${sector} — ESCALATION!`;
+          sectorBanner.style.display = 'block';
+          setTimeout(() => { sectorBanner.style.display = 'none'; }, 2400);
+        }
+
+        // Jeep transition at 2000m / crash-eject at 3000m
+        const nowJeep = biome === 'JEEP ROAD';
+        if (nowJeep && !inJeep) {
+          inJeep = true;
+          jeep.visible = true;
+          startJeepEngine();
+          showPopup('JEEP ESCAPE!');
+        } else if (!nowJeep && inJeep) {
+          inJeep = false;
+          jeep.visible = false;
+          stopJeepEngine();
+          shakeTimer = 0.55;
+          velY = 10;
+          playNoiseBurst(0.35, 0.24);
+          showPopup('JEEP CRASHED — EJECT!');
+        }
+
+        speed = Math.min(44, 22 + (sector - 1) * 4.5 + (distance % 3000) * 0.004 + (inJeep ? 8 : 0));
+        if (jeepOsc && audioCtx) jeepOsc.frequency.setTargetAtTime(48 + speed * 1.2, audioCtx.currentTime, 0.1);
+
+        distance += speed * dt;
+        score += speed * dt * (inJeep ? 1.5 : 1.0);
+
+        // Player movement
+        player.position.x += (targetX - player.position.x) * Math.min(1, dt * 14);
+        velY -= 32 * dt;
+        playerY = Math.max(0, playerY + velY * dt);
+        player.position.y = playerY;
+        if (jeep.visible) jeep.position.set(player.position.x, 0, player.position.z);
+
+        if (sliding) {
+          slideTimer -= dt;
+          player.rotation.x = -1.1;
+          player.position.y = Math.max(0, playerY) * 0.5;
+          if (slideTimer <= 0) { sliding = false; player.rotation.x = 0; }
+        } else {
+          player.rotation.x = 0;
+          const swing = Math.sin(now * 0.015 * (speed / 22)) * 0.65;
+          player.userData.legL.rotation.x = swing;
+          player.userData.legR.rotation.x = -swing;
+          player.userData.armL.rotation.x = -swing;
+          player.userData.armR.rotation.x = swing;
+        }
+
+        if (stumbleTimer > 0) {
+          stumbleTimer -= dt;
+          if (stumbleTimer <= 0) chaserZ = 4.6;
+        }
+        chaser.position.x += (player.position.x - chaser.position.x) * dt * 4;
+        chaser.position.z += (chaserZ - chaser.position.z) * dt * 3;
+        chaser.visible = !inJeep;
+
+        // Scroll env segments
+        envSegments.forEach((seg) => {
+          seg.position.z += speed * dt;
+          if (seg.position.z > 18) {
+            scene.remove(seg);
+            const nextZ = seg.position.z - 14 * 12;
+            const fresh = buildEnvSegment(nextZ, biome);
+            scene.add(fresh);
+            const idx = envSegments.indexOf(seg);
+            envSegments[idx] = fresh;
+          }
+        });
+
+        // Spawners
+        spawnCooldown -= dt;
+        if (spawnCooldown <= 0) {
+          spawnObstacle(biome);
+          spawnCooldown = Math.max(0.55, 1.35 - (sector - 1) * 0.14);
+        }
+        tagCooldown -= dt;
+        if (tagCooldown <= 0) {
+          spawnPickup();
+          tagCooldown = 1.4;
+        }
+        artCooldown -= dt;
+        if (artCooldown <= 0) {
+          spawnArtillery();
+          artCooldown = Math.max(2.0, 4.2 - (sector - 1) * 0.35);
+        }
+
+        // Obstacles
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+          const o = obstacles[i];
+          const extra = o.userData.type === 'bayonet' ? 10 : 0;
+          o.position.z += (speed + extra) * dt;
+          if (Math.abs(o.position.z - player.position.z) < 1.25 && Math.abs(o.position.x - player.position.x) < 1.05) {
+            const safeJump = o.userData.type === 'jump' && playerY > 0.85;
+            const safeSlide = o.userData.type === 'slide' && sliding;
+            if (!safeJump && !safeSlide) {
+              scene.remove(o);
+              obstacles.splice(i, 1);
+              hitObstacle();
+              continue;
+            }
+          }
+          if (o.position.z > 14) { scene.remove(o); obstacles.splice(i, 1); }
+        }
+
+        // Pickups
+        for (let i = pickups.length - 1; i >= 0; i--) {
+          const p = pickups[i];
+          p.position.z += speed * dt;
+          p.rotation.y += dt * 3.5;
+          if (Math.abs(p.position.z - player.position.z) < 1.2 && Math.abs(p.position.x - player.position.x) < 1.1) {
+            if (p.userData.kind === 'vest') {
+              hasVest = true;
+              player.userData.vestMesh.visible = true;
+              hudVest.style.display = 'inline';
+              showPopup('VEST EQUIPPED!');
+              playTone(520, 0.16, 'triangle', 0.1, 780);
+            } else {
+              tags++;
+              score += 100;
+              showPopup('+100 TAG');
+              playTone(660, 0.08, 'sine', 0.08, 880);
+            }
+            scene.remove(p);
+            pickups.splice(i, 1);
+            continue;
+          }
+          if (p.position.z > 14) { scene.remove(p); pickups.splice(i, 1); }
+        }
+
+        // Artillery
+        for (let i = artillery.length - 1; i >= 0; i--) {
+          const a = artillery[i];
+          a.position.z += speed * dt;
+          a.userData.timer -= dt;
+          const s = Math.max(0.25, a.userData.timer);
+          a.scale.set(s, s, 1);
+          if (a.userData.timer <= 0) {
+            playNoiseBurst(0.28, 0.2);
+            if (Math.abs(a.position.z - player.position.z) < 2.1 && Math.abs(a.position.x - player.position.x) < 1.4) {
+              hitObstacle();
+            }
+            scene.remove(a);
+            artillery.splice(i, 1);
+          }
+        }
+
+        // Camera follow + shake
+        const shakeX = shakeTimer > 0 ? (Math.random() - 0.5) * 0.45 : 0;
+        const shakeY = shakeTimer > 0 ? (Math.random() - 0.5) * 0.45 : 0;
+        if (shakeTimer > 0) shakeTimer -= dt;
+        camera.position.set(player.position.x * 0.45 + shakeX, 4.4 + shakeY, 8.6);
+        camera.lookAt(player.position.x * 0.35, 1.3, -12);
+
+        // HUD
+        hudDist.textContent = `${Math.floor(distance)}m`;
+        hudBiome.textContent = biome;
+        hudScore.textContent = Math.floor(score);
+        hudTags.textContent = tags;
+        lastBiome = biome;
+      } else if (state === 'gameover') {
+        boneParticles.forEach((b) => {
+          b.position.x += b.userData.vx * dt;
+          b.position.y += b.userData.vy * dt;
+          b.position.z += b.userData.vz * dt;
+          b.userData.vy -= 22 * dt;
+          b.rotation.x += dt * 6;
+          b.rotation.z += dt * 5;
+        });
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
