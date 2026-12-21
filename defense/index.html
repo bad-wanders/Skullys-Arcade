@@ -3148,5 +3148,77 @@
     box-shadow: 0 0 0 #0b0b0c;
   }
 </style>
+  <!-- Global Leaderboard Connection & Submit Popup -->
+<script src="../leaderboard.js"></script>
+<div id="lbModal" style="display:none; position:fixed; inset:0; z-index:100000; background:rgba(11,11,12,0.85); align-items:center; justify-content:center; padding:16px;">
+  <div style="width:100%; max-width:340px; background:#1c1f1a; border:3px solid #0b0b0c; border-radius:12px; padding:20px; box-shadow:6px 6px 0 #0b0b0c; text-align:center; font-family:system-ui,sans-serif; color:#f2e8cf;">
+    <h2 style="margin:0 0 6px; font-family:Impact,'Arial Black',sans-serif; font-size:1.6rem; letter-spacing:1.5px; color:#facc15; text-shadow:2px 2px 0 #0b0b0c;">MISSION OVER</h2>
+    <div id="lbFinalScore" style="font-family:Impact,'Arial Black',sans-serif; font-size:1.3rem; margin-bottom:14px; color:#f2e8cf;">SCORE: 0</div>
+    
+    <input id="lbNameInput" type="text" maxlength="14" placeholder="ENTER CALLSIGN"
+      style="width:100%; box-sizing:border-box; padding:11px; margin-bottom:12px; background:#121311; color:#f2e8cf; border:2px solid #0b0b0c; border-radius:8px; font-weight:800; text-transform:uppercase; text-align:center; font-size:1rem;" />
+    
+    <button id="lbSubmitBtn" type="button"
+      style="width:100%; padding:12px; margin-bottom:8px; background:linear-gradient(180deg,#6b8447,#4b5d33); color:#f2e8cf; border:3px solid #0b0b0c; border-radius:8px; box-shadow:0 3px 0 #0b0b0c; font-family:Impact,'Arial Black',sans-serif; font-size:1.1rem; letter-spacing:1.5px; cursor:pointer;">
+      SUBMIT SCORE
+    </button>
+    
+    <button id="lbCloseBtn" type="button"
+      style="width:100%; padding:8px; background:#141613; color:#b8b2a1; border:2px solid #0b0b0c; border-radius:8px; font-weight:700; font-size:0.85rem; cursor:pointer;">
+      SKIP
+    </button>
+    <div id="lbStatus" style="margin-top:8px; font-size:0.8rem; color:#facc15; min-height:18px;"></div>
+  </div>
+</div>
+
+<script>
+  (() => {
+    const modal = document.getElementById("lbModal");
+    const scoreText = document.getElementById("lbFinalScore");
+    const nameInput = document.getElementById("lbNameInput");
+    const submitBtn = document.getElementById("lbSubmitBtn");
+    const closeBtn = document.getElementById("lbCloseBtn");
+    const status = document.getElementById("lbStatus");
+    let pendingScore = 0;
+
+    // Remember player's callsign between runs
+    nameInput.value = localStorage.getItem("skullyCallsign") || "";
+
+    window.showLeaderboardSubmit = function(score) {
+      pendingScore = Math.floor(Number(score)) || 0;
+      scoreText.textContent = "SCORE: " + pendingScore.toLocaleString();
+      status.textContent = "";
+      submitBtn.disabled = false;
+      submitBtn.textContent = "SUBMIT SCORE";
+      modal.style.display = "flex";
+    };
+
+    submitBtn.addEventListener("click", async () => {
+      const name = nameInput.value.trim() || "SOLDIER";
+      localStorage.setItem("skullyCallsign", name);
+      submitBtn.disabled = true;
+      submitBtn.textContent = "SENDING...";
+      try {
+        const ok = await SkullyLeaderboard.submitScore("defense", name, pendingScore);
+        if (ok) {
+          status.textContent = "Score locked in on HQ!";
+          setTimeout(() => { modal.style.display = "none"; }, 900);
+        } else {
+          status.textContent = "Score must be above 0.";
+          submitBtn.disabled = false;
+          submitBtn.textContent = "SUBMIT SCORE";
+        }
+      } catch (e) {
+        status.textContent = "Connection error. Try again.";
+        submitBtn.disabled = false;
+        submitBtn.textContent = "SUBMIT SCORE";
+      }
+    });
+
+    closeBtn.addEventListener("click", () => {
+      modal.style.display = "none";
+    });
+  })();
+</script>
 </body>
 </html>
