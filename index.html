@@ -238,6 +238,148 @@
       text-shadow: 1px 1px 0 var(--ink);
     }
 
+    /* Leaderboard Card */
+    .leaderboard-card {
+      background: var(--panel);
+      border: 3px solid var(--ink);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 6px 6px 0 var(--ink);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .lb-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .lb-title {
+      margin: 0;
+      font-family: Impact, 'Arial Black', sans-serif;
+      font-size: 1.35rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--amber-bright);
+      text-shadow: 2px 2px 0 var(--ink);
+    }
+
+    .lb-refresh {
+      background: var(--ink);
+      color: var(--paper);
+      border: 2px solid #3a3f38;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .lb-refresh:active {
+      transform: scale(0.95);
+      border-color: var(--amber);
+    }
+
+    .lb-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .lb-tab {
+      padding: 9px 10px;
+      background: #141613;
+      color: var(--muted);
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      font-family: Impact, 'Arial Black', sans-serif;
+      font-size: 0.9rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 3px 0 var(--ink);
+    }
+
+    .lb-tab.active {
+      background: var(--crimson);
+      color: var(--paper);
+      text-shadow: 1px 1px 0 var(--ink);
+    }
+
+    .lb-tab.active[data-game="defense"] {
+      background: var(--olive);
+    }
+
+    .lb-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 90px;
+    }
+
+    .lb-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: #141613;
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .lb-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .lb-rank {
+      font-family: Impact, 'Arial Black', sans-serif;
+      font-size: 1rem;
+      width: 26px;
+      color: var(--muted);
+    }
+
+    .lb-row.rank-1 .lb-rank { color: #facc15; }
+    .lb-row.rank-2 .lb-rank { color: #e2e8f0; }
+    .lb-row.rank-3 .lb-rank { color: #f59e0b; }
+
+    .lb-name {
+      color: var(--paper);
+      letter-spacing: 0.5px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .lb-score {
+      font-family: Impact, 'Arial Black', sans-serif;
+      font-size: 1.05rem;
+      letter-spacing: 1px;
+      color: var(--amber-bright);
+    }
+
+    .lb-empty {
+      text-align: center;
+      padding: 24px 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      background: #141613;
+      border: 2px dashed #333831;
+      border-radius: 8px;
+    }
+
     /* Dog-Tag Credit Footer */
     .dog-tag {
       margin-top: 6px;
@@ -347,6 +489,23 @@
       </article>
     </section>
 
+    <!-- Global Leaderboard -->
+    <section class="leaderboard-card" aria-label="Global Leaderboard">
+      <div class="lb-header">
+        <h2 class="lb-title">Top 10 Soldiers</h2>
+        <button type="button" class="lb-refresh" id="lbRefreshBtn">Refresh</button>
+      </div>
+
+      <div class="lb-tabs">
+        <button type="button" class="lb-tab active" data-game="revenge">Revenge</button>
+        <button type="button" class="lb-tab" data-game="defense">Defense</button>
+      </div>
+
+      <ol class="lb-list" id="lbList">
+        <li class="lb-empty">Loading scores...</li>
+      </ol>
+    </section>
+
     <footer class="dog-tag">
       <div class="credit-line">Made by Wanders</div>
       <a class="discord-pill" href="https://discord.gg/BadCompanyClan" target="_blank" rel="noopener noreferrer">
@@ -355,7 +514,64 @@
     </footer>
   </main>
 
+  <script src="leaderboard.js"></script>
   <script>
+    let currentGame = "revenge";
+    const lbList = document.getElementById("lbList");
+    const lbTabs = document.querySelectorAll(".lb-tab");
+    const lbRefreshBtn = document.getElementById("lbRefreshBtn");
+
+    async function loadLeaderboard(game) {
+      lbList.innerHTML = '<li class="lb-empty">Loading scores...</li>';
+      try {
+        const scores = await SkullyLeaderboard.getTopScores(game, 10);
+        lbList.innerHTML = "";
+
+        if (!scores.length) {
+          lbList.innerHTML = '<li class="lb-empty">No scores yet — deploy and claim #1!</li>';
+          return;
+        }
+
+        scores.forEach((entry, index) => {
+          const li = document.createElement("li");
+          li.className = `lb-row rank-${index + 1}`;
+
+          const left = document.createElement("div");
+          left.className = "lb-left";
+
+          const rank = document.createElement("span");
+          rank.className = "lb-rank";
+          rank.textContent = `#${index + 1}`;
+
+          const name = document.createElement("span");
+          name.className = "lb-name";
+          name.textContent = entry.name;
+
+          const score = document.createElement("span");
+          score.className = "lb-score";
+          score.textContent = Number(entry.score).toLocaleString();
+
+          left.append(rank, name);
+          li.append(left, score);
+          lbList.appendChild(li);
+        });
+      } catch (err) {
+        lbList.innerHTML = '<li class="lb-empty">Could not reach HQ. Tap Refresh.</li>';
+      }
+    }
+
+    lbTabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        lbTabs.forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        currentGame = tab.dataset.game;
+        loadLeaderboard(currentGame);
+      });
+    });
+
+    lbRefreshBtn.addEventListener("click", () => loadLeaderboard(currentGame));
+    loadLeaderboard(currentGame);
+
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('sw.js').catch(() => {});
