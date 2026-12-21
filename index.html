@@ -1,23 +1,366 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <link rel="manifest" href="/manifest.json">
-    <title>Skull Arcade</title>
-    <style>
-        body { font-family: sans-serif; text-align: center; padding: 50px; background: #222; color: #fff; font-weight: bold; }
-        a { display: inline-block; padding: 15px 30px; background: #ff4500; color: white; text-decoration: none; border-radius: 5px; }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#121311" />
+  <title>Skully's Arcade</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg: #121311;
+      --panel: #1c1f1a;
+      --ink: #0b0b0c;
+      --paper: #f2e8cf;
+      --muted: #b8b2a1;
+      --olive: #4b5d33;
+      --olive-dark: #334022;
+      --amber: #f59e0b;
+      --amber-bright: #facc15;
+      --crimson: #dc2626;
+      --crimson-dark: #991b1b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(220, 38, 38, 0.16), transparent 55%),
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 255, 255, 0.02) 0px,
+          rgba(255, 255, 255, 0.02) 1px,
+          transparent 1px,
+          transparent 4px
+        );
+      color: var(--paper);
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px 36px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Header & Banner */
+    .header {
+      text-align: center;
+      padding: 18px 14px 20px;
+      background: var(--panel);
+      border: 3px solid var(--ink);
+      border-radius: 12px;
+      box-shadow: 6px 6px 0 var(--ink);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .header::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 6px;
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--amber),
+        var(--amber) 10px,
+        var(--ink) 10px,
+        var(--ink) 20px
+      );
+    }
+
+    .logo-frame {
+      margin-top: 6px;
+      margin-bottom: 14px;
+      background: #ffffff;
+      border: 3px solid var(--ink);
+      border-radius: 10px;
+      padding: 10px 12px;
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+
+    .logo-frame img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .title {
+      margin: 0;
+      font-family: Impact, 'Arial Black', sans-serif;
+      font-size: 2.1rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--paper);
+      text-shadow: 3px 3px 0 var(--ink);
+      line-height: 1.05;
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--crimson);
+    }
+
+    /* Game Cards */
+    .arcade-list {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .game-card {
+      background: var(--panel);
+      border: 3px solid var(--ink);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 6px 6px 0 var(--ink);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .game-icon {
+      flex-shrink: 0;
+      width: 54px;
+      height: 54px;
+      border-radius: 10px;
+      border: 3px solid var(--ink);
+      display: grid;
+      place-items: center;
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+
+    .icon-revenge {
+      background: linear-gradient(135deg, var(--crimson), var(--crimson-dark));
+    }
+
+    .icon-defense {
+      background: linear-gradient(135deg, var(--olive), var(--olive-dark));
+    }
+
+    .game-icon svg {
+      width: 30px;
+      height: 30px;
+      stroke: var(--paper);
+      fill: none;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .card-info {
+      flex: 1;
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: var(--ink);
+      color: var(--amber-bright);
+      margin-bottom: 6px;
+    }
+
+    .game-title {
+      margin: 0;
+      font-family: Impact, 'Arial Black', sans-serif;
+      font-size: 1.45rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--paper);
+      line-height: 1.1;
+    }
+
+    .game-desc {
+      margin: 6px 0 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    /* Tactile Play Buttons */
+    .play-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 13px 16px;
+      background: linear-gradient(180deg, var(--amber-bright), var(--amber));
+      color: var(--ink);
+      text-decoration: none;
+      font-family: Impact, 'Arial Black', sans-serif;
+      font-size: 1.15rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      border: 3px solid var(--ink);
+      border-radius: 8px;
+      box-shadow: 0 4px 0 var(--ink);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+
+    .play-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--ink);
+    }
+
+    .play-btn.btn-defense {
+      background: linear-gradient(180deg, #6b8447, var(--olive));
+      color: var(--paper);
+      text-shadow: 1px 1px 0 var(--ink);
+    }
+
+    /* Dog-Tag Credit Footer */
+    .dog-tag {
+      margin-top: 6px;
+      background: linear-gradient(145deg, #2d312c, #1f221e);
+      border: 3px solid var(--ink);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 5px 5px 0 var(--ink), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+    }
+
+    .dog-tag::before {
+      content: "";
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--bg);
+      border: 2px solid var(--ink);
+      box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.8);
+    }
+
+    .credit-line {
+      font-family: Impact, 'Arial Black', sans-serif;
+      font-size: 1rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--paper);
+      text-shadow: 2px 2px 0 var(--ink);
+    }
+
+    .discord-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      background: var(--ink);
+      color: var(--amber-bright);
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      border: 2px solid #3a3f38;
+      border-radius: 999px;
+      transition: transform 0.08s ease, border-color 0.15s ease;
+    }
+
+    .discord-pill:active {
+      transform: scale(0.97);
+      border-color: var(--amber);
+    }
+  </style>
 </head>
 <body>
-    <h1>Skull Arcade</h1>
-    <aSkully's Revenge</a>
-        <a href="revenge/" class="btn">Play Skully's Revenge</a>
-<a href="defense/" class="btn">Play Skully's Defense</a>
-<script>
+  <main class="container">
+    <header class="header">
+      <div class="logo-frame">
+        <img src="logo.png" alt="Bad Company Gaming Community" />
+      </div>
+      <h1 class="title">Skully's Arcade</h1>
+      <p class="subtitle">Select Your Deployment</p>
+    </header>
 
-if ('serviceWorker' in navigator) { navigator.serviceWorker.register(/sw.js');
+    <section class="arcade-list">
+      <!-- Game 1: Skully's Revenge -->
+      <article class="game-card">
+        <div class="card-top">
+          <div class="game-icon icon-revenge" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="8" />
+              <line x1="12" y1="2" x2="12" y2="6" />
+              <line x1="12" y1="18" x2="12" y2="22" />
+              <line x1="2" y1="12" x2="6" y2="12" />
+              <line x1="18" y1="12" x2="22" y2="12" />
+              <circle cx="12" cy="12" r="2" />
+            </svg>
+          </div>
+          <div class="card-info">
+            <span class="tag">Run &amp; Gun</span>
+            <h2 class="game-title">Skully's Revenge</h2>
+            <p class="game-desc">Blast through enemy lines in this side-scrolling skeleton shooter.</p>
+          </div>
+        </div>
+        <a href="revenge/" class="play-btn">Deploy &rarr;</a>
+      </article>
 
-}
-</script>
+      <!-- Game 2: Skully's Defense -->
+      <article class="game-card">
+        <div class="card-top">
+          <div class="game-icon icon-defense" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 2L4 5v6c0 5.25 3.4 10.15 8 11.5 4.6-1.35 8-6.25 8-11.5V5l-8-3z" />
+              <path d="M9 12l2 2 4-4" />
+            </svg>
+          </div>
+          <div class="card-info">
+            <span class="tag">Tower Defense</span>
+            <h2 class="game-title">Skully's Defense</h2>
+            <p class="game-desc">Build turrets, hold the sectors, and defend HQ against relentless waves.</p>
+          </div>
+        </div>
+        <a href="defense/" class="play-btn btn-defense">Deploy &rarr;</a>
+      </article>
+    </section>
+
+    <footer class="dog-tag">
+      <div class="credit-line">Made by Wanders</div>
+      <a class="discord-pill" href="https://discord.gg/BadCompanyClan" target="_blank" rel="noopener noreferrer">
+        Discord.gg/Badcompanyclan
+      </a>
+    </footer>
+  </main>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      });
+    }
+  </script>
 </body>
 </html>
