@@ -3273,5 +3273,33 @@
   else document.addEventListener('DOMContentLoaded', boot);
 })();
 </script>
+  <!-- Back to Skully's Arcade Hub Button -->
+<a href="../" id="arcadeHubBtn" aria-label="Back to Skully's Arcade">
+  &#8592; ARCADE
+</a>
+<style>
+  #arcadeHubBtn {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: 99999;
+    padding: 6px 11px;
+    background: rgba(28, 31, 26, 0.88);
+    color: #facc15;
+    border: 2px solid #0b0b0c;
+    border-radius: 6px;
+    box-shadow: 2px 2px 0 #0b0b0c;
+    font-family: Impact, 'Arial Black', sans-serif;
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-decoration: none;
+    touch-action: manipulation;
+  }
+  #arcadeHubBtn:active {
+    transform: translateY(2px);
+    box-shadow: 0 0 0 #0b0b0c;
+  }
+</style>
+
 </body>
 </html>
