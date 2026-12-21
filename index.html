@@ -1,582 +1,760 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#121311" />
-  <title>Skully's Arcade</title>
-  <link rel="icon" type="image/png" href="logo.png" />
-  <link rel="manifest" href="manifest.json" />
+  <title>Skully's Arcade // Tactical Hub</title>
+
+  <!-- PWA-Ready Meta Tags -->
+  <meta name="theme-color" content="#121411" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Skully's Arcade" />
+  <meta name="description" content="Gritty WWII-inspired mobile web arcade hub featuring Skully's Revenge, Skully's Defense, and Artillery Pinball." />
+
+  <!-- PWA Manifest Hook: Uncomment and point to your hosted manifest.json -->
+  <!-- <link rel="manifest" href="./manifest.json" /> -->
+  <!-- <link rel="apple-touch-icon" href="./icons/icon-192.png" /> -->
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Tactical Stencil & Military Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Share+Tech+Mono&family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            gunmetal: {
+              950: '#0b0c0a',
+              900: '#121411',
+              800: '#1a1d18',
+              700: '#252922',
+              600: '#353a31',
+            },
+            olive: {
+              600: '#4a5438',
+              500: '#5c6946',
+              400: '#78885c',
+            },
+            amber: {
+              brass: '#d4a13e',
+              glow: '#f5b841',
+            }
+          },
+          fontFamily: {
+            stencil: ['"Black Ops One"', 'system-ui', 'sans-serif'],
+            mono: ['"Share Tech Mono"', 'monospace'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
   <style>
-    :root {
-      --bg: #121311;
-      --panel: #1c1f1a;
-      --ink: #0b0b0c;
-      --paper: #f2e8cf;
-      --muted: #b8b2a1;
-      --olive: #4b5d33;
-      --olive-dark: #334022;
-      --amber: #f59e0b;
-      --amber-bright: #facc15;
-      --crimson: #dc2626;
-      --crimson-dark: #991b1b;
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-    }
-
+    /* Subtle tactical grid & CRT scanline background */
     body {
-      margin: 0;
-      min-height: 100dvh;
-      background-color: var(--bg);
+      background-color: #0b0c0a;
       background-image:
-        radial-gradient(circle at 50% 0%, rgba(220, 38, 38, 0.16), transparent 55%),
-        repeating-linear-gradient(
-          0deg,
-          rgba(255, 255, 255, 0.02) 0px,
-          rgba(255, 255, 255, 0.02) 1px,
-          transparent 1px,
-          transparent 4px
-        );
-      color: var(--paper);
-      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 24px 16px 36px;
+        radial-gradient(circle at 50% 0%, rgba(92, 105, 70, 0.16) 0%, transparent 55%),
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 32px 32px, 32px 32px;
+      color: #e5e7df;
     }
 
-    .container {
-      width: 100%;
-      max-width: 480px;
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
+    /* Gritty metallic card border & hover lift */
+    .tactical-card {
+      background: linear-gradient(145deg, rgba(30, 34, 27, 0.96), rgba(18, 20, 17, 0.98));
+      border: 1px solid rgba(120, 136, 92, 0.35);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .tactical-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(212, 161, 62, 0.7);
+      box-shadow: 0 16px 35px -8px rgba(0, 0, 0, 0.85), 0 0 18px rgba(212, 161, 62, 0.14);
     }
 
-    /* Header & Banner */
-    .header {
-      text-align: center;
-      padding: 18px 14px 20px;
-      background: var(--panel);
-      border: 3px solid var(--ink);
-      border-radius: 12px;
-      box-shadow: 6px 6px 0 var(--ink);
-      position: relative;
-      overflow: hidden;
-    }
-
-    .header::before {
-      content: "";
-      position: absolute;
-      inset: 0 0 auto 0;
-      height: 6px;
+    /* Hazard stripe accent for new deployment */
+    .hazard-stripe {
       background: repeating-linear-gradient(
         -45deg,
-        var(--amber),
-        var(--amber) 10px,
-        var(--ink) 10px,
-        var(--ink) 20px
+        #d4a13e,
+        #d4a13e 6px,
+        #1a1d18 6px,
+        #1a1d18 12px
       );
     }
 
-    .logo-frame {
-      margin-top: 6px;
-      margin-bottom: 14px;
-      background: #ffffff;
-      border: 3px solid var(--ink);
-      border-radius: 10px;
-      padding: 10px 12px;
-      box-shadow: 4px 4px 0 var(--ink);
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #121411;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #4a5438;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #d4a13e;
     }
 
-    .logo-frame img {
-      width: 100%;
-      height: auto;
-      display: block;
+    @keyframes pulse-amber {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
     }
-
-    .title {
-      margin: 0;
-      font-family: Impact, 'Arial Black', sans-serif;
-      font-size: 2.1rem;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      color: var(--paper);
-      text-shadow: 3px 3px 0 var(--ink);
-      line-height: 1.05;
-    }
-
-    .subtitle {
-      margin: 6px 0 0;
-      font-size: 0.8rem;
-      font-weight: 800;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      color: var(--crimson);
-    }
-
-    /* Game Cards */
-    .arcade-list {
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-
-    .game-card {
-      background: var(--panel);
-      border: 3px solid var(--ink);
-      border-radius: 12px;
-      padding: 18px;
-      box-shadow: 6px 6px 0 var(--ink);
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .card-top {
-      display: flex;
-      align-items: flex-start;
-      gap: 14px;
-    }
-
-    .game-icon {
-      flex-shrink: 0;
-      width: 54px;
-      height: 54px;
-      border-radius: 10px;
-      border: 3px solid var(--ink);
-      display: grid;
-      place-items: center;
-      box-shadow: 3px 3px 0 var(--ink);
-    }
-
-    .icon-revenge {
-      background: linear-gradient(135deg, var(--crimson), var(--crimson-dark));
-    }
-
-    .icon-defense {
-      background: linear-gradient(135deg, var(--olive), var(--olive-dark));
-    }
-
-    .game-icon svg {
-      width: 30px;
-      height: 30px;
-      stroke: var(--paper);
-      fill: none;
-      stroke-width: 2.2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    .card-info {
-      flex: 1;
-    }
-
-    .tag {
-      display: inline-block;
-      font-size: 0.68rem;
-      font-weight: 800;
-      letter-spacing: 1.2px;
-      text-transform: uppercase;
-      padding: 3px 8px;
-      border-radius: 4px;
-      background: var(--ink);
-      color: var(--amber-bright);
-      margin-bottom: 6px;
-    }
-
-    .game-title {
-      margin: 0;
-      font-family: Impact, 'Arial Black', sans-serif;
-      font-size: 1.45rem;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      color: var(--paper);
-      line-height: 1.1;
-    }
-
-    .game-desc {
-      margin: 6px 0 0;
-      font-size: 0.9rem;
-      color: var(--muted);
-      line-height: 1.35;
-    }
-
-    /* Tactile Play Buttons */
-    .play-btn {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      width: 100%;
-      padding: 13px 16px;
-      background: linear-gradient(180deg, var(--amber-bright), var(--amber));
-      color: var(--ink);
-      text-decoration: none;
-      font-family: Impact, 'Arial Black', sans-serif;
-      font-size: 1.15rem;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      border: 3px solid var(--ink);
-      border-radius: 8px;
-      box-shadow: 0 4px 0 var(--ink);
-      transition: transform 0.08s ease, box-shadow 0.08s ease;
-    }
-
-    .play-btn:active {
-      transform: translateY(3px);
-      box-shadow: 0 1px 0 var(--ink);
-    }
-
-    .play-btn.btn-defense {
-      background: linear-gradient(180deg, #6b8447, var(--olive));
-      color: var(--paper);
-      text-shadow: 1px 1px 0 var(--ink);
-    }
-
-    /* Leaderboard Card */
-    .leaderboard-card {
-      background: var(--panel);
-      border: 3px solid var(--ink);
-      border-radius: 12px;
-      padding: 18px;
-      box-shadow: 6px 6px 0 var(--ink);
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .lb-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .lb-title {
-      margin: 0;
-      font-family: Impact, 'Arial Black', sans-serif;
-      font-size: 1.35rem;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      color: var(--amber-bright);
-      text-shadow: 2px 2px 0 var(--ink);
-    }
-
-    .lb-refresh {
-      background: var(--ink);
-      color: var(--paper);
-      border: 2px solid #3a3f38;
-      border-radius: 6px;
-      padding: 5px 10px;
-      font-size: 0.75rem;
-      font-weight: 800;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      cursor: pointer;
-    }
-
-    .lb-refresh:active {
-      transform: scale(0.95);
-      border-color: var(--amber);
-    }
-
-    .lb-tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    .lb-tab {
-      padding: 9px 10px;
-      background: #141613;
-      color: var(--muted);
-      border: 2px solid var(--ink);
-      border-radius: 8px;
-      font-family: Impact, 'Arial Black', sans-serif;
-      font-size: 0.9rem;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      cursor: pointer;
-      box-shadow: 0 3px 0 var(--ink);
-    }
-
-    .lb-tab.active {
-      background: var(--crimson);
-      color: var(--paper);
-      text-shadow: 1px 1px 0 var(--ink);
-    }
-
-    .lb-tab.active[data-game="defense"] {
-      background: var(--olive);
-    }
-
-    .lb-list {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      min-height: 90px;
-    }
-
-    .lb-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 12px;
-      background: #141613;
-      border: 2px solid var(--ink);
-      border-radius: 6px;
-      font-size: 0.9rem;
-      font-weight: 700;
-    }
-
-    .lb-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-
-    .lb-rank {
-      font-family: Impact, 'Arial Black', sans-serif;
-      font-size: 1rem;
-      width: 26px;
-      color: var(--muted);
-    }
-
-    .lb-row.rank-1 .lb-rank { color: #facc15; }
-    .lb-row.rank-2 .lb-rank { color: #e2e8f0; }
-    .lb-row.rank-3 .lb-rank { color: #f59e0b; }
-
-    .lb-name {
-      color: var(--paper);
-      letter-spacing: 0.5px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .lb-score {
-      font-family: Impact, 'Arial Black', sans-serif;
-      font-size: 1.05rem;
-      letter-spacing: 1px;
-      color: var(--amber-bright);
-    }
-
-    .lb-empty {
-      text-align: center;
-      padding: 24px 12px;
-      font-size: 0.85rem;
-      color: var(--muted);
-      background: #141613;
-      border: 2px dashed #333831;
-      border-radius: 8px;
-    }
-
-    /* Dog-Tag Credit Footer */
-    .dog-tag {
-      margin-top: 6px;
-      background: linear-gradient(145deg, #2d312c, #1f221e);
-      border: 3px solid var(--ink);
-      border-radius: 14px;
-      padding: 14px 16px;
-      box-shadow: 5px 5px 0 var(--ink), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      position: relative;
-    }
-
-    .dog-tag::before {
-      content: "";
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background: var(--bg);
-      border: 2px solid var(--ink);
-      box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.8);
-    }
-
-    .credit-line {
-      font-family: Impact, 'Arial Black', sans-serif;
-      font-size: 1rem;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      color: var(--paper);
-      text-shadow: 2px 2px 0 var(--ink);
-    }
-
-    .discord-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 7px 14px;
-      background: var(--ink);
-      color: var(--amber-bright);
-      text-decoration: none;
-      font-size: 0.78rem;
-      font-weight: 800;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      border: 2px solid #3a3f38;
-      border-radius: 999px;
-      transition: transform 0.08s ease, border-color 0.15s ease;
-    }
-
-    .discord-pill:active {
-      transform: scale(0.97);
-      border-color: var(--amber);
+    .animate-pulse-amber {
+      animation: pulse-amber 2s infinite;
     }
   </style>
 </head>
-<body>
-  <main class="container">
-    <header class="header">
-      <div class="logo-frame">
-        <img src="logo.png" alt="Bad Company Gaming Community" />
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-amber-brass selection:text-gunmetal-950">
+
+  <!-- CLAN LOGO TOP BANNER (VERY TOP) -->
+  <!-- TODO: Replace "./logo.png" below with the exact filename/path of your clan logo on GitHub -->
+  <div class="w-full bg-gunmetal-950 border-b border-olive-600/30 py-3 px-4 flex justify-center items-center">
+    <img
+      src="./logo.png"
+      alt="Bad Company Clan Logo"
+      class="h-14 sm:h-16 w-auto object-contain rounded-lg"
+      onerror="this.style.display='none'; document.getElementById('clanLogoFallback').classList.remove('hidden');"
+    />
+    <!-- Graceful Fallback SVG Clan Emblem (shown when ./logo.png is not found in preview) -->
+    <div id="clanLogoFallback" class="hidden flex items-center gap-2.5 px-4 py-1.5 rounded-xl bg-gunmetal-900/90 border border-amber-brass/40 shadow-inner">
+      <svg class="w-9 h-9 text-amber-brass shrink-0" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <path d="M32 6L52 14V30C52 44 43 52.5 32 58C21 52.5 12 44 12 30V14L32 6Z" fill="#1a1d18" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="32" cy="27" r="9" fill="#0b0c0a" stroke="currentColor" stroke-width="2.2"/>
+        <circle cx="29" cy="26" r="1.8" fill="currentColor"/>
+        <circle cx="35" cy="26" r="1.8" fill="currentColor"/>
+        <path d="M29 31.5H35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <path d="M22 42L42 48M42 42L22 48" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+      <div class="text-left leading-tight">
+        <div class="font-stencil text-sm sm:text-base tracking-widest text-amber-brass">BAD COMPANY</div>
+        <div class="font-mono text-[9px] sm:text-[10px] tracking-[0.2em] text-olive-400 uppercase">CLAN LOGO SLOT</div>
       </div>
-      <h1 class="title">Skully's Arcade</h1>
-      <p class="subtitle">Select Your Deployment</p>
-    </header>
+    </div>
+  </div>
 
-    <section class="arcade-list">
-      <!-- Game 1: Skully's Revenge -->
-      <article class="game-card">
-        <div class="card-top">
-          <div class="game-icon icon-revenge" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="8" />
-              <line x1="12" y1="2" x2="12" y2="6" />
-              <line x1="12" y1="18" x2="12" y2="22" />
-              <line x1="2" y1="12" x2="6" y2="12" />
-              <line x1="18" y1="12" x2="22" y2="12" />
-              <circle cx="12" cy="12" r="2" />
-            </svg>
-          </div>
-          <div class="card-info">
-            <span class="tag">Run &amp; Gun</span>
-            <h2 class="game-title">Skully's Revenge</h2>
-            <p class="game-desc">Blast through enemy lines in this side-scrolling skeleton shooter.</p>
-          </div>
+  <!-- TOP COMMAND HEADER -->
+  <header class="sticky top-0 z-30 border-b border-olive-600/40 bg-gunmetal-950/90 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <!-- Brand Title (Left) -->
+      <div class="flex items-center gap-3">
+        <div>
+          <h1 class="font-stencil text-xl sm:text-3xl tracking-wider text-amber-brass leading-none whitespace-nowrap">
+            SKULLY'S ARCADE
+          </h1>
+          <p class="font-mono text-[10px] sm:text-xs text-olive-400 tracking-widest uppercase mt-1">
+            Tactical Command Hub // v2.4
+          </p>
         </div>
-        <a href="revenge/" class="play-btn">Deploy &rarr;</a>
-      </article>
+      </div>
 
-      <!-- Game 2: Skully's Defense -->
-      <article class="game-card">
-        <div class="card-top">
-          <div class="game-icon icon-defense" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <path d="M12 2L4 5v6c0 5.25 3.4 10.15 8 11.5 4.6-1.35 8-6.25 8-11.5V5l-8-3z" />
-              <path d="M9 12l2 2 4-4" />
-            </svg>
-          </div>
-          <div class="card-info">
-            <span class="tag">Tower Defense</span>
-            <h2 class="game-title">Skully's Defense</h2>
-            <p class="game-desc">Build turrets, hold the sectors, and defend HQ against relentless waves.</p>
-          </div>
+      <!-- Status Indicator & Discord (Right) -->
+      <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        <a
+          href="https://discord.gg/Badcompanyclan"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="px-3 py-2 rounded-lg bg-[#5865F2]/20 hover:bg-[#5865F2]/35 border border-[#5865F2]/60 hover:border-[#5865F2] text-[#a5b4fc] hover:text-white font-mono text-[11px] sm:text-xs font-bold tracking-wider transition-colors flex items-center gap-1.5"
+        >
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+          </svg>
+          <span class="hidden sm:inline">JOIN DISCORD</span>
+          <span class="sm:hidden">DISCORD</span>
+        </a>
+        <div class="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gunmetal-800 border border-olive-600/40 font-mono text-xs tracking-wider text-emerald-400">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse-amber"></span>
+          ONLINE
         </div>
-        <a href="defense/" class="play-btn btn-defense">Deploy &rarr;</a>
-      </article>
+      </div>
+    </div>
+
+    <!-- MADE BY WANDERS STENCILED BANNER STRIP -->
+    <div class="border-t border-amber-brass/30 bg-gunmetal-900/95">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-1.5 flex items-center justify-center gap-3">
+        <span class="h-px flex-1 max-w-[120px] bg-gradient-to-r from-transparent to-amber-brass/60"></span>
+        <span class="font-stencil text-xs sm:text-sm tracking-[0.22em] text-amber-brass uppercase flex items-center gap-2">
+          <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+          MADE BY WANDERS
+          <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+        </span>
+        <span class="h-px flex-1 max-w-[120px] bg-gradient-to-l from-transparent to-amber-brass/60"></span>
+      </div>
+    </div>
+
+    <!-- Mobile Status Bar -->
+    <div class="sm:hidden px-4 py-1.5 bg-gunmetal-950 border-t border-olive-600/20 flex items-center justify-between font-mono text-[10px] tracking-widest">
+      <span class="text-emerald-400 flex items-center gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse-amber"></span>
+        SECTOR: ONLINE
+      </span>
+      <span class="text-olive-400">3 ACTIVE DEPLOYMENTS</span>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+
+    <!-- DEPLOYMENT CARDS SECTION -->
+    <section aria-labelledby="deployments-heading">
+      <div class="flex items-end justify-between gap-4 mb-4">
+        <div>
+          <p class="font-mono text-xs text-amber-brass tracking-widest uppercase">
+            // Active Operations
+          </p>
+          <h2 id="deployments-heading" class="font-stencil text-2xl sm:text-3xl tracking-wide text-stone-100 mt-0.5">
+            SELECT DEPLOYMENT
+          </h2>
+        </div>
+        <span class="hidden sm:inline-block font-mono text-xs text-olive-400 uppercase tracking-wider">
+          Tap card to launch briefing
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+
+        <!-- CARD 1: SKULLY'S REVENGE -->
+        <article
+          class="tactical-card rounded-2xl p-5 flex flex-col justify-between cursor-pointer group relative overflow-hidden"
+          data-game-id="revenge"
+          role="button"
+          tabindex="0"
+          aria-label="Launch Skully's Revenge preview"
+        >
+          <div>
+            <div class="flex items-start justify-between gap-3 mb-4">
+              <div class="w-14 h-14 rounded-xl bg-gunmetal-900 border border-olive-600/50 flex items-center justify-center group-hover:border-amber-brass/70 transition-colors">
+                <!-- Inline SVG: Crossed Rifles / Skeleton Platform Shooter Emblem -->
+                <svg class="w-9 h-9 text-olive-400 group-hover:text-amber-brass transition-colors" viewBox="0 0 64 64" fill="none">
+                  <path d="M12 52L52 12M52 12H42M52 12V22" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M52 52L12 12M12 12H22M12 12V22" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="32" cy="32" r="9" fill="#1a1d18" stroke="currentColor" stroke-width="2.5"/>
+                  <circle cx="29" cy="31" r="1.8" fill="currentColor"/>
+                  <circle cx="35" cy="31" r="1.8" fill="currentColor"/>
+                  <path d="M29 36H35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <span class="px-2.5 py-1 rounded bg-olive-600/30 border border-olive-500/40 font-mono text-[10px] tracking-widest text-olive-400 uppercase">
+                2D SHOOTER
+              </span>
+            </div>
+
+            <h3 class="font-stencil text-xl tracking-wide text-stone-100 group-hover:text-amber-brass transition-colors">
+              SKULLY'S REVENGE
+            </h3>
+            <p class="text-sm text-stone-400 mt-1.5 leading-relaxed">
+              2D WWII skeleton platform shooter. Fight through bombed-out trenches, blast undead patrols, and survive the blitz.
+            </p>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-olive-600/25 flex items-center justify-between">
+            <span class="font-mono text-xs text-stone-400">
+              TOP: <strong class="text-amber-brass" id="top-revenge">--</strong>
+            </span>
+            <span class="px-3.5 py-1.5 rounded-lg bg-olive-600/40 group-hover:bg-amber-brass text-stone-100 group-hover:text-gunmetal-950 font-mono text-xs font-bold tracking-wider transition-colors">
+              DEPLOY &rarr;
+            </span>
+          </div>
+        </article>
+
+        <!-- CARD 2: SKULLY'S DEFENSE -->
+        <article
+          class="tactical-card rounded-2xl p-5 flex flex-col justify-between cursor-pointer group relative overflow-hidden"
+          data-game-id="defense"
+          role="button"
+          tabindex="0"
+          aria-label="Launch Skully's Defense preview"
+        >
+          <div>
+            <div class="flex items-start justify-between gap-3 mb-4">
+              <div class="w-14 h-14 rounded-xl bg-gunmetal-900 border border-olive-600/50 flex items-center justify-center group-hover:border-amber-brass/70 transition-colors">
+                <!-- Inline SVG: Tactical Bunker / Tower Defense Shield -->
+                <svg class="w-9 h-9 text-olive-400 group-hover:text-amber-brass transition-colors" viewBox="0 0 64 64" fill="none">
+                  <path d="M32 8L52 16V30C52 42.5 43.2 51.4 32 56C20.8 51.4 12 42.5 12 30V16L32 8Z" fill="#1a1d18" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+                  <rect x="24" y="26" width="16" height="14" rx="2" stroke="currentColor" stroke-width="2.5"/>
+                  <path d="M32 18V26M22 33H42" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <span class="px-2.5 py-1 rounded bg-olive-600/30 border border-olive-500/40 font-mono text-[10px] tracking-widest text-olive-400 uppercase">
+                TOWER DEFENSE
+              </span>
+            </div>
+
+            <h3 class="font-stencil text-xl tracking-wide text-stone-100 group-hover:text-amber-brass transition-colors">
+              SKULLY'S DEFENSE
+            </h3>
+            <p class="text-sm text-stone-400 mt-1.5 leading-relaxed">
+              Fortify your perimeter with flak cannons, mortar nests, and bunker turrets to hold back waves of armored assaults.
+            </p>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-olive-600/25 flex items-center justify-between">
+            <span class="font-mono text-xs text-stone-400">
+              TOP: <strong class="text-amber-brass" id="top-defense">--</strong>
+            </span>
+            <span class="px-3.5 py-1.5 rounded-lg bg-olive-600/40 group-hover:bg-amber-brass text-stone-100 group-hover:text-gunmetal-950 font-mono text-xs font-bold tracking-wider transition-colors">
+              DEPLOY &rarr;
+            </span>
+          </div>
+        </article>
+
+        <!-- CARD 3: ARTILLERY PINBALL (NEW DEPLOYMENT) -->
+        <article
+          class="tactical-card rounded-2xl p-5 flex flex-col justify-between cursor-pointer group relative overflow-hidden border-amber-brass/60"
+          data-game-id="pinball"
+          role="button"
+          tabindex="0"
+          aria-label="Launch Artillery Pinball preview"
+        >
+          <!-- Hazard top strip -->
+          <div class="hazard-stripe h-1.5 w-full absolute top-0 left-0"></div>
+
+          <div>
+            <div class="flex items-start justify-between gap-3 mb-4 mt-1">
+              <div class="w-14 h-14 rounded-xl bg-gunmetal-900 border border-amber-brass/70 flex items-center justify-center shadow-inner">
+                <!-- Custom Inline SVG: WWII Artillery Shell / Pinball Emblem -->
+                <svg class="w-9 h-9 text-amber-brass group-hover:scale-105 transition-transform" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <!-- Outer Bumper Ring -->
+                  <circle cx="32" cy="32" r="24" stroke="currentColor" stroke-width="2" stroke-dasharray="6 4" opacity="0.6"/>
+                  <!-- Chrome Pinball Sphere -->
+                  <circle cx="24" cy="24" r="8" fill="#d4a13e" stroke="#121411" stroke-width="2"/>
+                  <circle cx="21.5" cy="21.5" r="2.2" fill="#fff7d6"/>
+                  <!-- Angled Artillery Shell -->
+                  <g transform="rotate(35 38 36)">
+                    <path d="M32 22C32 16 38 12 38 12C38 12 44 16 44 22V44H32V22Z" fill="#4a5438" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+                    <rect x="30" y="44" width="16" height="5" rx="1" fill="currentColor"/>
+                    <line x1="32" y1="30" x2="44" y2="30" stroke="currentColor" stroke-width="2"/>
+                  </g>
+                </svg>
+              </div>
+              <span class="px-2.5 py-1 rounded bg-amber-brass text-gunmetal-950 font-mono text-[10px] font-bold tracking-widest uppercase shadow">
+                NEW DEPLOYMENT
+              </span>
+            </div>
+
+            <h3 class="font-stencil text-xl tracking-wide text-amber-brass group-hover:text-amber-glow transition-colors">
+              ARTILLERY PINBALL
+            </h3>
+            <p class="text-sm text-stone-300 mt-1.5 leading-relaxed">
+              WWII pinball mini-game. Fire iron spheres through flak bumpers, steel trenches, and brass ramps to rack up combo salvos.
+            </p>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-amber-brass/25 flex items-center justify-between">
+            <span class="font-mono text-xs text-stone-400">
+              TOP: <strong class="text-amber-brass" id="top-pinball">--</strong>
+            </span>
+            <span class="px-3.5 py-1.5 rounded-lg bg-amber-brass hover:bg-amber-glow text-gunmetal-950 font-mono text-xs font-bold tracking-wider transition-colors">
+              DEPLOY &rarr;
+            </span>
+          </div>
+        </article>
+
+      </div>
     </section>
 
-    <!-- Global Leaderboard -->
-    <section class="leaderboard-card" aria-label="Global Leaderboard">
-      <div class="lb-header">
-        <h2 class="lb-title">Top 10 Soldiers</h2>
-        <button type="button" class="lb-refresh" id="lbRefreshBtn">Refresh</button>
+    <!-- GLOBAL TOP 10 LEADERBOARD SECTION -->
+    <section class="tactical-card rounded-2xl p-5 sm:p-6" aria-labelledby="leaderboard-heading">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-olive-600/30">
+        <div>
+          <p class="font-mono text-xs text-amber-brass tracking-widest uppercase">
+            // Live Recon Feed (LocalStorage Synced)
+          </p>
+          <h2 id="leaderboard-heading" class="font-stencil text-xl sm:text-2xl tracking-wide text-stone-100 mt-0.5">
+            GLOBAL TOP 10 LEADERBOARD
+          </h2>
+        </div>
+
+        <!-- Filter Tabs -->
+        <div class="flex flex-wrap items-center gap-1.5 bg-gunmetal-950/70 p-1 rounded-xl border border-olive-600/30" role="tablist" aria-label="Filter leaderboard by game">
+          <button type="button" class="lb-tab px-3 py-1.5 rounded-lg font-mono text-xs tracking-wider transition-colors cursor-pointer bg-amber-brass text-gunmetal-950 font-bold" data-filter="ALL">ALL</button>
+          <button type="button" class="lb-tab px-3 py-1.5 rounded-lg font-mono text-xs tracking-wider transition-colors cursor-pointer text-stone-400 hover:text-stone-100" data-filter="REVENGE">REVENGE</button>
+          <button type="button" class="lb-tab px-3 py-1.5 rounded-lg font-mono text-xs tracking-wider transition-colors cursor-pointer text-stone-400 hover:text-stone-100" data-filter="DEFENSE">DEFENSE</button>
+          <button type="button" class="lb-tab px-3 py-1.5 rounded-lg font-mono text-xs tracking-wider transition-colors cursor-pointer text-stone-400 hover:text-stone-100" data-filter="PINBALL">PINBALL</button>
+        </div>
       </div>
 
-      <div class="lb-tabs">
-        <button type="button" class="lb-tab active" data-game="revenge">Revenge</button>
-        <button type="button" class="lb-tab" data-game="defense">Defense</button>
+      <!-- Responsive Leaderboard Table -->
+      <div class="overflow-x-auto mt-4">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="font-mono text-[11px] uppercase tracking-widest text-olive-400 border-b border-olive-600/20">
+              <th class="py-2.5 px-3 w-14">Rank</th>
+              <th class="py-2.5 px-3">Callsign</th>
+              <th class="py-2.5 px-3">Operation</th>
+              <th class="py-2.5 px-3 text-right">Score</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboardBody" class="divide-y divide-olive-600/15 font-mono text-sm">
+            <!-- Dynamically populated by JS -->
+          </tbody>
+        </table>
       </div>
 
-      <ol class="lb-list" id="lbList">
-        <li class="lb-empty">Loading scores...</li>
-      </ol>
+      <div class="mt-4 pt-3 border-t border-olive-600/20 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-stone-500">
+        <span>Data persisted locally under key: <code class="text-olive-400">skullys_arcade_scores_v2</code></span>
+        <button id="resetScoresBtn" type="button" class="text-stone-400 hover:text-red-400 underline underline-offset-2 transition-colors cursor-pointer">
+          Reset Default Roster
+        </button>
+      </div>
     </section>
 
-    <footer class="dog-tag">
-      <div class="credit-line">Made by Wanders</div>
-      <a class="discord-pill" href="https://discord.gg/BadCompanyClan" target="_blank" rel="noopener noreferrer">
-        Discord.gg/Badcompanyclan
-      </a>
-    </footer>
   </main>
 
-  <script src="leaderboard.js"></script>
+  <!-- FOOTER -->
+  <footer class="border-t border-olive-600/25 bg-gunmetal-950/80 py-4 px-4 sm:px-6 text-center font-mono text-[11px] text-stone-500 tracking-wider">
+    <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+      <span>SKULLY'S ARCADE &copy; 2026</span>
+      <span class="text-olive-600">//</span>
+      <span class="font-stencil tracking-widest text-amber-brass/90">MADE BY WANDERS</span>
+      <span class="text-olive-600">//</span>
+      <a href="https://discord.gg/Badcompanyclan" target="_blank" rel="noopener noreferrer" class="text-[#a5b4fc] hover:text-white underline underline-offset-2 transition-colors">
+        discord.gg/Badcompanyclan
+      </a>
+    </div>
+  </footer>
+
+  <!-- SIMULATED GAME DEPLOYMENT PREVIEW MODAL -->
+  <div id="deployModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="modalGameTitle">
+    <div class="w-full max-w-lg tactical-card rounded-2xl overflow-hidden border-amber-brass/50">
+      <div class="hazard-stripe h-1.5 w-full"></div>
+      <div class="p-5 sm:p-6">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="font-mono text-[11px] text-amber-brass tracking-widest uppercase" id="modalGameTag">
+              // Deployment Briefing
+            </p>
+            <h3 id="modalGameTitle" class="font-stencil text-2xl text-stone-100 tracking-wide mt-0.5">
+              GAME TITLE
+            </h3>
+          </div>
+          <button id="closeDeployModalBtn" type="button" class="p-2 rounded-lg bg-gunmetal-800 hover:bg-gunmetal-700 text-stone-400 hover:text-stone-100 transition-colors cursor-pointer" aria-label="Close modal">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Simulated Live Viewport Box -->
+        <div class="mt-4 rounded-xl bg-gunmetal-950 border border-olive-600/40 p-5 text-center space-y-2">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 font-mono text-[11px] text-emerald-400">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse-amber"></span>
+            SIMULATED GAME VIEWPORT READY
+          </div>
+          <p id="modalGameDesc" class="text-sm text-stone-400 max-w-sm mx-auto pt-1">
+            Briefing details...
+          </p>
+          <p class="font-mono text-[11px] text-olive-400 pt-2">
+            Use the control below to push a live test score straight into the Global Top 10 Leaderboard.
+          </p>
+        </div>
+
+        <!-- Test Score Submission Form -->
+        <div class="mt-4 space-y-3">
+          <div>
+            <label for="testCallsignInput" class="block font-mono text-xs text-stone-400 uppercase tracking-wider mb-1">
+              Operator Callsign
+            </label>
+            <input
+              id="testCallsignInput"
+              type="text"
+              maxlength="14"
+              value="Sgt. Demo"
+              class="w-full px-3.5 py-2.5 rounded-lg bg-gunmetal-950 border border-olive-600/50 focus:border-amber-brass focus:outline-none font-mono text-sm text-stone-100"
+              placeholder="Enter callsign..."
+            />
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+            <button
+              id="submitTestScoreBtn"
+              type="button"
+              class="flex-1 px-4 py-3 rounded-xl bg-amber-brass hover:bg-amber-glow text-gunmetal-950 font-mono text-xs sm:text-sm font-bold tracking-wider transition-colors cursor-pointer"
+            >
+              + SUBMIT TEST SCORE
+            </button>
+            <button
+              id="closeModalSecondaryBtn"
+              type="button"
+              class="px-4 py-3 rounded-xl bg-gunmetal-800 hover:bg-gunmetal-700 border border-olive-600/40 text-stone-300 font-mono text-xs sm:text-sm tracking-wider transition-colors cursor-pointer"
+            >
+              CLOSE
+            </button>
+          </div>
+        </div>
+
+        <p id="modalToast" class="hidden mt-3 text-center font-mono text-xs text-emerald-400"></p>
+      </div>
+    </div>
+  </div>
+
   <script>
-    let currentGame = "revenge";
-    const lbList = document.getElementById("lbList");
-    const lbTabs = document.querySelectorAll(".lb-tab");
-    const lbRefreshBtn = document.getElementById("lbRefreshBtn");
+    // =========================================================
+    // 1. GAME METADATA
+    // =========================================================
+    const GAMES = {
+      revenge: {
+        key: 'REVENGE',
+        title: "SKULLY'S REVENGE",
+        tag: '// 2D WWII Skeleton Platform Shooter',
+        desc: 'Run-and-gun action across war-torn trenches. Blast skeletal patrols, collect brass ammo, and rack up killstreaks.'
+      },
+      defense: {
+        key: 'DEFENSE',
+        title: "SKULLY'S DEFENSE",
+        tag: '// Tactical Tower Defense',
+        desc: 'Build flak towers, mortar pits, and bunker nests to hold the line against relentless waves of enemy armor.'
+      },
+      pinball: {
+        key: 'PINBALL',
+        title: 'ARTILLERY PINBALL',
+        tag: '// New Deployment • WWII Pinball Mini-Game',
+        desc: 'Launch iron cannonballs across flak bumpers, steel ramps, and bonus shell targets. High combos trigger artillery multipliers.'
+      }
+    };
 
-    async function loadLeaderboard(game) {
-      lbList.innerHTML = '<li class="lb-empty">Loading scores...</li>';
+    // =========================================================
+    // 2. LEADERBOARD STORAGE & DEFAULT ROSTER
+    // =========================================================
+    const STORAGE_KEY = 'skullys_arcade_scores_v2';
+
+    const DEFAULT_SCORES = [
+      { game: 'PINBALL', callsign: 'Sgt. Darragh', score: 64200, ts: 1734700001000 },
+      { game: 'REVENGE', callsign: 'Wanders',      score: 58900, ts: 1734700002000 },
+      { game: 'DEFENSE', callsign: 'Glockoma',     score: 52400, ts: 1734700003000 },
+      { game: 'PINBALL', callsign: 'Broski',       score: 49150, ts: 1734700004000 },
+      { game: 'REVENGE', callsign: 'Stark',        score: 46800, ts: 1734700005000 },
+      { game: 'DEFENSE', callsign: 'Wanders',      score: 41300, ts: 1734700006000 },
+      { game: 'PINBALL', callsign: 'Glockoma',     score: 38750, ts: 1734700007000 },
+      { game: 'REVENGE', callsign: 'Sgt. Darragh', score: 35200, ts: 1734700008000 },
+      { game: 'DEFENSE', callsign: 'Broski',       score: 31900, ts: 1734700009000 },
+      { game: 'PINBALL', callsign: 'Stark',        score: 29400, ts: 1734700010000 }
+    ];
+
+    let activeFilter = 'ALL';
+    let selectedGameId = null;
+
+    function loadScores() {
       try {
-        const scores = await SkullyLeaderboard.getTopScores(game, 10);
-        lbList.innerHTML = "";
-
-        if (!scores.length) {
-          lbList.innerHTML = '<li class="lb-empty">No scores yet — deploy and claim #1!</li>';
-          return;
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_SCORES));
+          return [...DEFAULT_SCORES];
         }
-
-        scores.forEach((entry, index) => {
-          const li = document.createElement("li");
-          li.className = `lb-row rank-${index + 1}`;
-
-          const left = document.createElement("div");
-          left.className = "lb-left";
-
-          const rank = document.createElement("span");
-          rank.className = "lb-rank";
-          rank.textContent = `#${index + 1}`;
-
-          const name = document.createElement("span");
-          name.className = "lb-name";
-          name.textContent = entry.name;
-
-          const score = document.createElement("span");
-          score.className = "lb-score";
-          score.textContent = Number(entry.score).toLocaleString();
-
-          left.append(rank, name);
-          li.append(left, score);
-          lbList.appendChild(li);
-        });
-      } catch (err) {
-        lbList.innerHTML = '<li class="lb-empty">Could not reach HQ. Tap Refresh.</li>';
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) && parsed.length > 0 ? parsed : [...DEFAULT_SCORES];
+      } catch (e) {
+        return [...DEFAULT_SCORES];
       }
     }
 
-    lbTabs.forEach(tab => {
-      tab.addEventListener("click", () => {
-        lbTabs.forEach(t => t.classList.remove("active"));
-        tab.classList.add("active");
-        currentGame = tab.dataset.game;
-        loadLeaderboard(currentGame);
+    function saveScore(entry) {
+      const scores = loadScores();
+      scores.push(entry);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(scores));
+      renderLeaderboard();
+      updateCardTopScores();
+    }
+
+    function updateCardTopScores() {
+      const scores = loadScores();
+      ['REVENGE', 'DEFENSE', 'PINBALL'].forEach(gameKey => {
+        const top = scores
+          .filter(s => s.game === gameKey)
+          .sort((a, b) => b.score - a.score)[0];
+        const el = document.getElementById(`top-${gameKey.toLowerCase()}`);
+        if (el) el.textContent = top ? top.score.toLocaleString() : '--';
+      });
+    }
+
+    function renderLeaderboard() {
+      const tbody = document.getElementById('leaderboardBody');
+      const allScores = loadScores();
+
+      const filtered = (activeFilter === 'ALL'
+        ? allScores
+        : allScores.filter(s => s.game === activeFilter)
+      )
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 10);
+
+      tbody.innerHTML = '';
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="4" class="py-8 text-center text-stone-500">
+              No scores logged for this operation yet.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      filtered.forEach((row, idx) => {
+        const rank = idx + 1;
+        const badgeColor =
+          row.game === 'PINBALL'
+            ? 'bg-amber-brass/20 text-amber-brass border-amber-brass/40'
+            : row.game === 'DEFENSE'
+            ? 'bg-olive-600/30 text-olive-400 border-olive-500/40'
+            : 'bg-stone-700/40 text-stone-300 border-stone-500/40';
+
+        const rankColor =
+          rank === 1 ? 'text-amber-glow font-bold' :
+          rank === 2 ? 'text-stone-200 font-bold' :
+          rank === 3 ? 'text-amber-brass/90 font-bold' : 'text-stone-500';
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-olive-600/10 transition-colors';
+        tr.innerHTML = `
+          <td class="py-3 px-3 ${rankColor}">#${rank}</td>
+          <td class="py-3 px-3 text-stone-100 font-semibold">${escapeHtml(row.callsign)}</td>
+          <td class="py-3 px-3">
+            <span class="px-2 py-0.5 rounded border text-[10px] tracking-widest uppercase ${badgeColor}">
+              ${escapeHtml(row.game)}
+            </span>
+          </td>
+          <td class="py-3 px-3 text-right text-amber-brass font-bold">
+            ${Number(row.score).toLocaleString()}
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[m]);
+    }
+
+    // =========================================================
+    // 3. FILTER TABS & RESET
+    // =========================================================
+    document.querySelectorAll('.lb-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.dataset.filter;
+        document.querySelectorAll('.lb-tab').forEach(b => {
+          b.classList.remove('bg-amber-brass', 'text-gunmetal-950', 'font-bold');
+          b.classList.add('text-stone-400');
+        });
+        btn.classList.add('bg-amber-brass', 'text-gunmetal-950', 'font-bold');
+        btn.classList.remove('text-stone-400');
+        renderLeaderboard();
       });
     });
 
-    lbRefreshBtn.addEventListener("click", () => loadLeaderboard(currentGame));
-    loadLeaderboard(currentGame);
+    document.getElementById('resetScoresBtn').addEventListener('click', () => {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_SCORES));
+      renderLeaderboard();
+      updateCardTopScores();
+    });
 
+    // =========================================================
+    // 4. DEPLOYMENT PREVIEW MODAL
+    // =========================================================
+    const deployModal = document.getElementById('deployModal');
+    const modalToast = document.getElementById('modalToast');
+
+    function openDeployModal(gameId) {
+      const game = GAMES[gameId];
+      if (!game) return;
+      selectedGameId = gameId;
+
+      document.getElementById('modalGameTag').textContent = game.tag;
+      document.getElementById('modalGameTitle').textContent = game.title;
+      document.getElementById('modalGameDesc').textContent = game.desc;
+      modalToast.classList.add('hidden');
+
+      deployModal.classList.remove('hidden');
+      deployModal.classList.add('flex');
+    }
+
+    function closeDeployModal() {
+      deployModal.classList.add('hidden');
+      deployModal.classList.remove('flex');
+    }
+
+    document.querySelectorAll('[data-game-id]').forEach(card => {
+      card.addEventListener('click', () => openDeployModal(card.dataset.gameId));
+      card.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openDeployModal(card.dataset.gameId);
+        }
+      });
+    });
+
+    document.getElementById('closeDeployModalBtn').addEventListener('click', closeDeployModal);
+    document.getElementById('closeModalSecondaryBtn').addEventListener('click', closeDeployModal);
+    deployModal.addEventListener('click', e => {
+      if (e.target === deployModal) closeDeployModal();
+    });
+
+    document.getElementById('submitTestScoreBtn').addEventListener('click', () => {
+      if (!selectedGameId) return;
+      const game = GAMES[selectedGameId];
+      const callsign = (document.getElementById('testCallsignInput').value || 'Sgt. Demo').trim().slice(0, 14);
+      const randomScore = Math.floor(25000 + Math.random() * 55000);
+
+      saveScore({
+        game: game.key,
+        callsign,
+        score: randomScore,
+        ts: Date.now()
+      });
+
+      modalToast.textContent = `Logged ${randomScore.toLocaleString()} pts for ${callsign} in ${game.key}!`;
+      modalToast.classList.remove('hidden');
+    });
+
+    // =========================================================
+    // 5. POSTMESSAGE LISTENER (FOR EMBEDDED GAMES)
+    // =========================================================
+    window.addEventListener('message', event => {
+      if (event.data && event.data.type === 'SKULLY_SCORE_SUBMIT' && event.data.payload) {
+        const { game, callsign, score } = event.data.payload;
+        if (game && score != null) {
+          saveScore({
+            game: String(game).toUpperCase(),
+            callsign: String(callsign || 'ANON').slice(0, 14),
+            score: Math.floor(Number(score) || 0),
+            ts: Date.now()
+          });
+        }
+      }
+    });
+
+    // =========================================================
+    // 7. PWA SERVICE WORKER HOOK
+    // =========================================================
+    // Uncomment once sw.js is hosted alongside this hub:
+    /*
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js').catch(() => {});
+        navigator.serviceWorker.register('./sw.js')
+          .then(reg => console.log('[Skully SW] Registered:', reg.scope))
+          .catch(err => console.warn('[Skully SW] Failed:', err));
       });
     }
+    */
+
+    // Initial Boot
+    renderLeaderboard();
+    updateCardTopScores();
   </script>
 </body>
 </html>
