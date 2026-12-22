@@ -566,7 +566,6 @@
       const cleanName = (name || "PRIVATE").trim().toUpperCase().slice(0, 14) || "PRIVATE";
       localStorage.setItem(CALLSIGN_KEY, cleanName);
 
-      // Always save locally as fallback
       try {
         const raw = localStorage.getItem(LOCAL_SCORES_KEY);
         const rows = raw ? JSON.parse(raw) : [];
@@ -575,7 +574,6 @@
         localStorage.setItem(LOCAL_SCORES_KEY, JSON.stringify(rows.slice(0, 10)));
       } catch {}
 
-      // Post to live Firebase RTDB
       const res = await fetch(LEADERBOARD_API_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -647,7 +645,6 @@
         this.ambientStarted = true;
         const ctx = this.ctx;
 
-        // Crowd noise buffer (2.5s looped pink-ish noise)
         const bufSize = ctx.sampleRate * 2.5;
         const noiseBuf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
         const out = noiseBuf.getChannelData(0);
@@ -660,7 +657,6 @@
           out[i] = (b0 + b1 + b2 + w * 0.06) * 0.8;
         }
 
-        // Chatter bed 1 (low warm murmur)
         const bed1 = ctx.createBufferSource();
         bed1.buffer = noiseBuf; bed1.loop = true;
         const f1 = ctx.createBiquadFilter(); f1.type = "bandpass"; f1.frequency.value = 340; f1.Q.value = 1.1;
@@ -671,7 +667,6 @@
         bed1.connect(f1); f1.connect(g1); g1.connect(this.masterGain);
         bed1.start(); lfo1.start();
 
-        // Chatter bed 2 (mid conversation)
         const bed2 = ctx.createBufferSource();
         bed2.buffer = noiseBuf; bed2.loop = true;
         const f2 = ctx.createBiquadFilter(); f2.type = "bandpass"; f2.frequency.value = 690; f2.Q.value = 1.4;
@@ -682,14 +677,12 @@
         bed2.connect(f2); f2.connect(g2); g2.connect(this.masterGain);
         bed2.start(); lfo2.start();
 
-        // Subtle 92Hz bunker hum
         const hum = ctx.createOscillator();
         hum.type = "sine"; hum.frequency.value = 92;
         const hg = ctx.createGain(); hg.gain.value = 0.06;
         hum.connect(hg); hg.connect(this.masterGain);
         hum.start();
 
-        // Random pub clinks / mug thuds
         const scheduleClink = () => {
           setTimeout(() => {
             if (!this.muted && this.ctx && this.ctx.state === "running") {
@@ -856,13 +849,22 @@
     ];
 
     // =========================================================================
-    // GAME STATE
+    // HIGH-DPI CANVAS SETUP (CRISP ANTI-ALIASED RENDERING)
     // =========================================================================
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
-    const W = 440, H = 540; // Logical portrait resolution
-    canvas.width = W;
-    canvas.height = H;
+    const W = 440, H = 540;
+
+    function resizeCanvasHiDPI() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+    }
+    resizeCanvasHiDPI();
+    window.addEventListener("resize", resizeCanvasHiDPI);
 
     const SLOT_X = [82, 220, 358];
     const COUNTER_Y = 398;
@@ -1021,7 +1023,6 @@
       const mx = (e.clientX - rect.left) * (W / rect.width);
       const my = (e.clientY - rect.top) * (H / rect.height);
 
-      // Find tapped customer slot
       let best = -1, bestDist = 80;
       customers.forEach((c, i) => {
         if (!c) return;
@@ -1067,7 +1068,6 @@
         servedCount++;
         addPop(c.x, 170, `+${gain}!`, "#7dff73");
 
-        // Trigger shift up & Rush Hour
         const newShift = 1 + Math.floor(servedCount / 7);
         if (newShift > shift) {
           shift = newShift;
@@ -1076,7 +1076,6 @@
           addPop(W / 2, 120, `SHIFT ${shift}!`, "#ffd166");
         }
 
-        // Walk off-screen carrying order
         walkers.push({
           ...c,
           vx: c.slot === 0 ? -150 : 150,
@@ -1090,7 +1089,7 @@
     });
 
     // =========================================================================
-    // CANVAS DRAWING (HEAVY COMIC-BOOK INK STYLE)
+    // CANVAS DRAWING (HIGH-DPI COMIC-BOOK INK STYLE)
     // =========================================================================
     function inkStroke(w = 3) {
       ctx.lineWidth = w;
@@ -1101,7 +1100,6 @@
     }
 
     function drawBackground() {
-      // Base bunker wall
       const wg = ctx.createLinearGradient(0, 0, 0, COUNTER_Y);
       wg.addColorStop(0, "#241d16");
       wg.addColorStop(0.55, "#3a2e22");
@@ -1109,7 +1107,6 @@
       ctx.fillStyle = wg;
       ctx.fillRect(0, 0, W, COUNTER_Y);
 
-      // Curved steel ribs
       ctx.strokeStyle = "#18130e";
       ctx.lineWidth = 10;
       for (let i = 0; i < 4; i++) {
@@ -1118,7 +1115,6 @@
         ctx.stroke();
       }
 
-      // Wood wainscoting
       ctx.fillStyle = "#4d3826";
       ctx.fillRect(0, 250, W, 150);
       ctx.strokeStyle = "#140f0c";
@@ -1130,7 +1126,6 @@
         ctx.stroke();
       }
 
-      // Chalkboard menu
       ctx.fillStyle = "#223026";
       ctx.fillRect(140, 82, 160, 84);
       inkStroke(3.5);
@@ -1144,7 +1139,6 @@
       ctx.fillText("• COORS BOTTLE • GUINNESS", W / 2, 134);
       ctx.fillText("• CIGARS • FISH • SHRIMP", W / 2, 150);
 
-      // Back shelves & bottles
       ctx.fillStyle = "#5c3f28";
       ctx.fillRect(14, 150, 104, 10); inkStroke(2);
       ctx.fillRect(322, 150, 104, 10); inkStroke(2);
@@ -1155,7 +1149,6 @@
         ctx.fillRect(332 + i * 18, 128, 12, 22); inkStroke(1.8);
       }
 
-      // Swaying pendant lamps & light cones
       const sway = Math.sin(timeSec * 1.4) * 5;
       [88, 220, 352].forEach(lx => {
         ctx.strokeStyle = "#140f0c";
@@ -1165,7 +1158,6 @@
         ctx.lineTo(lx + sway, 38);
         ctx.stroke();
 
-        // Cone
         const lg = ctx.createRadialGradient(lx + sway, 46, 5, lx + sway, 190, 155);
         lg.addColorStop(0, "rgba(255, 220, 130, 0.28)");
         lg.addColorStop(1, "rgba(255, 220, 130, 0)");
@@ -1178,7 +1170,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // Shade
         ctx.fillStyle = "#3d4232";
         ctx.beginPath();
         ctx.moveTo(lx + sway - 20, 44);
@@ -1190,7 +1181,6 @@
         inkStroke(2.5);
       });
 
-      // Dust motes
       ctx.fillStyle = "rgba(255, 236, 179, 0.45)";
       dust.forEach(d => {
         ctx.beginPath();
@@ -1200,7 +1190,6 @@
     }
 
     function drawCounter() {
-      // Mahogany counter top
       const cg = ctx.createLinearGradient(0, COUNTER_Y, 0, H);
       cg.addColorStop(0, "#8c5c34");
       cg.addColorStop(0.18, "#6e4626");
@@ -1208,12 +1197,10 @@
       ctx.fillStyle = cg;
       ctx.fillRect(0, COUNTER_Y, W, H - COUNTER_Y);
 
-      // Counter lip
       ctx.fillStyle = "#b07b47";
       ctx.fillRect(0, COUNTER_Y - 6, W, 14);
       inkStroke(3.5);
 
-      // Brass trim line
       ctx.fillStyle = "#d4a24c";
       ctx.fillRect(0, COUNTER_Y + 8, W, 5);
       inkStroke(1.5);
@@ -1225,12 +1212,10 @@
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.fill(); inkStroke(3);
 
-      // Jaw
       ctx.beginPath();
       ctx.roundRect(cx - r * jawW, cy + r * 0.45, r * jawW * 2, r * 0.72, 6);
       ctx.fill(); inkStroke(2.8);
 
-      // Teeth
       ctx.strokeStyle = "#140f0c"; ctx.lineWidth = 2;
       for (let i = -2; i <= 2; i++) {
         ctx.beginPath();
@@ -1239,12 +1224,10 @@
         ctx.stroke();
       }
 
-      // Eyes
       ctx.fillStyle = opts.eye || "#140f0c";
       ctx.beginPath(); ctx.ellipse(cx - r * 0.36, cy + r * 0.02, r * 0.22, r * 0.26, 0, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.ellipse(cx + r * 0.36, cy + r * 0.02, r * 0.22, r * 0.26, 0, 0, Math.PI * 2); ctx.fill();
 
-      // Nose
       ctx.beginPath();
       ctx.moveTo(cx, cy + r * 0.22);
       ctx.lineTo(cx - r * 0.14, cy + r * 0.48);
@@ -1259,9 +1242,9 @@
       const baseY = COUNTER_Y - 4 + bob;
       ctx.save();
 
-      // Body / shoulders default
       const coatColor = c.id === "snow" ? "#7e8a99"
-        : c.id === "merlin" ? "#2f3d85"
+        : c.id === "merlin" ? "#1e6e44"      // Emerald Green Merlin
+        : c.id === "earp" ? "#1f1c1a"        // Wyatt Earp Dark Frock Coat
         : c.id === "chambo" ? "#f2f2f2"
         : c.id === "kiki" ? "#d6e0e8"
         : c.id === "wanders" ? "#4e5963"
@@ -1272,14 +1255,12 @@
         : "#55613e";
 
       if (c.id === "chambo") {
-        // Penguin in Hull FC hooped shirt
         ctx.fillStyle = "#1c1f24";
         ctx.beginPath(); ctx.roundRect(cx - 38, baseY - 102, 76, 108, 22); ctx.fill(); inkStroke(3);
         ctx.fillStyle = "#f2f2f2";
         ctx.fillRect(cx - 34, baseY - 82, 68, 16);
         ctx.fillRect(cx - 34, baseY - 50, 68, 16);
         ctx.fillRect(cx - 34, baseY - 18, 68, 16);
-        // Beak + cig
         ctx.fillStyle = "#eb9b23";
         ctx.beginPath(); ctx.moveTo(cx - 10, baseY - 122); ctx.lineTo(cx + 10, baseY - 122); ctx.lineTo(cx, baseY - 108); ctx.closePath(); ctx.fill(); inkStroke(2.2);
         ctx.fillStyle = "#fff"; ctx.fillRect(cx + 6, baseY - 114, 18, 4); inkStroke(1.2);
@@ -1291,19 +1272,15 @@
         ctx.fill(); inkStroke(3.2);
       }
 
-      // Specific VIP details
       if (c.id === "bear") {
-        // Angry Grizzly Bear
         ctx.fillStyle = "#6e4728";
         ctx.beginPath(); ctx.arc(cx - 32, baseY - 148, 13, 0, Math.PI * 2); ctx.fill(); inkStroke(2.5);
         ctx.beginPath(); ctx.arc(cx + 32, baseY - 148, 13, 0, Math.PI * 2); ctx.fill(); inkStroke(2.5);
         ctx.beginPath(); ctx.arc(cx, baseY - 120, 38, 0, Math.PI * 2); ctx.fill(); inkStroke(3);
-        // Snout
         ctx.fillStyle = "#a67549";
         ctx.beginPath(); ctx.ellipse(cx, baseY - 106, 18, 13, 0, 0, Math.PI * 2); ctx.fill(); inkStroke(2.5);
         ctx.fillStyle = "#140f0c";
         ctx.beginPath(); ctx.ellipse(cx, baseY - 111, 8, 5, 0, 0, Math.PI * 2); ctx.fill();
-        // Fierce angry eyes + furrowed brows
         ctx.fillStyle = "#ff3b1f";
         ctx.beginPath(); ctx.arc(cx - 14, baseY - 126, 5.5, 0, Math.PI * 2); ctx.fill(); inkStroke(1.5);
         ctx.beginPath(); ctx.arc(cx + 14, baseY - 126, 5.5, 0, Math.PI * 2); ctx.fill(); inkStroke(1.5);
@@ -1313,128 +1290,143 @@
         ctx.strokeStyle = "#140f0c"; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.moveTo(cx - 24, baseY - 137); ctx.lineTo(cx - 5, baseY - 130); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(cx + 24, baseY - 137); ctx.lineTo(cx + 5, baseY - 130); ctx.stroke();
-        // Raised WWII Helmet (high above brow)
         ctx.fillStyle = "#4d5939";
         ctx.beginPath(); ctx.arc(cx, baseY - 148, 34, Math.PI, 0); ctx.closePath(); ctx.fill(); inkStroke(3);
+
       } else if (c.id === "wanders") {
-        // WWII Robot-Skeleton with cyan visor, pistons & antenna
         ctx.strokeStyle = "#b87333"; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.moveTo(cx - 14, baseY - 82); ctx.lineTo(cx - 14, baseY - 98); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(cx + 14, baseY - 82); ctx.lineTo(cx + 14, baseY - 98); ctx.stroke();
-        // Chest power core
         ctx.fillStyle = "#00e5ff";
         ctx.beginPath(); ctx.arc(cx, baseY - 46, 10, 0, Math.PI * 2); ctx.fill(); inkStroke(2);
-        // Antenna
         ctx.strokeStyle = "#140f0c"; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.moveTo(cx + 26, baseY - 146); ctx.lineTo(cx + 28, baseY - 182); ctx.stroke();
         ctx.fillStyle = (Math.floor(timeSec * 4) % 2) ? "#ff3b30" : "#00e5ff";
         ctx.beginPath(); ctx.arc(cx + 28, baseY - 184, 5, 0, Math.PI * 2); ctx.fill(); inkStroke(1.5);
-        // Robot skull
         drawSkull(cx, baseY - 126, 30, 0.68, { bone: "#7f8c96", eye: "#00e5ff" });
-        // Cyan LED Visor
         ctx.fillStyle = "#00e5ff";
         ctx.fillRect(cx - 22, baseY - 132, 44, 11); inkStroke(2);
+
       } else if (c.id === "flip") {
-        // Flowing black hair behind
         ctx.fillStyle = "#171417";
         ctx.beginPath(); ctx.roundRect(cx - 38, baseY - 154, 76, 98, 28); ctx.fill(); inkStroke(2.8);
-        // Red neckerchief
         ctx.fillStyle = "#c93b2b";
         ctx.beginPath(); ctx.moveTo(cx - 20, baseY - 84); ctx.lineTo(cx + 20, baseY - 84); ctx.lineTo(cx, baseY - 62); ctx.closePath(); ctx.fill(); inkStroke(2);
         drawSkull(cx, baseY - 124, 27, 0.56, { bone: "#f7efe1" });
-        // Eyelashes + lipstick
         ctx.strokeStyle = "#140f0c"; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(cx - 17, baseY - 128); ctx.lineTo(cx - 23, baseY - 133); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(cx + 17, baseY - 128); ctx.lineTo(cx + 23, baseY - 133); ctx.stroke();
-        // Hair bangs
         ctx.fillStyle = "#171417";
         ctx.beginPath(); ctx.arc(cx, baseY - 138, 29, Math.PI, 0); ctx.fill(); inkStroke(2);
+
       } else if (c.id === "merlin") {
-        // White beard
+        // Gold robe trim
+        ctx.strokeStyle = "#d4a24c"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(cx - 18, baseY - 90); ctx.lineTo(cx, baseY - 40); ctx.lineTo(cx + 18, baseY - 90); ctx.stroke();
+        // Long white beard
         ctx.fillStyle = "#f2efe9";
-        ctx.beginPath(); ctx.moveTo(cx - 24, baseY - 102); ctx.lineTo(cx + 24, baseY - 102); ctx.lineTo(cx, baseY - 40); ctx.closePath(); ctx.fill(); inkStroke(2.5);
+        ctx.beginPath(); ctx.moveTo(cx - 24, baseY - 102); ctx.lineTo(cx + 24, baseY - 102); ctx.lineTo(cx, baseY - 38); ctx.closePath(); ctx.fill(); inkStroke(2.5);
         drawSkull(cx, baseY - 124, 28, 0.62);
-        // Tilted indigo beret
+        // Emerald Green Tilted Beret
         ctx.save();
         ctx.translate(cx - 2, baseY - 150);
         ctx.rotate(-0.18);
-        ctx.fillStyle = "#2d3b8a";
+        ctx.fillStyle = "#1b7a46";
         ctx.beginPath(); ctx.ellipse(0, 0, 34, 14, 0, 0, Math.PI * 2); ctx.fill(); inkStroke(2.8);
         ctx.fillStyle = "#d4a24c";
-        ctx.beginPath(); ctx.arc(0, -14, 4, 0, Math.PI * 2); ctx.fill(); inkStroke(1.5);
+        ctx.beginPath(); ctx.arc(0, -14, 4.2, 0, Math.PI * 2); ctx.fill(); inkStroke(1.5);
         ctx.restore();
-        // Pipe
+        // Smoking Pipe
         ctx.strokeStyle = "#5c351e"; ctx.lineWidth = 5;
         ctx.beginPath(); ctx.moveTo(cx + 10, baseY - 100); ctx.lineTo(cx + 34, baseY - 94); ctx.stroke();
+        ctx.fillStyle = "rgba(235, 240, 235, 0.55)";
+        ctx.beginPath(); ctx.arc(cx + 36, baseY - 104 - (timeSec * 12) % 18, 5, 0, Math.PI * 2); ctx.fill();
+
+      } else if (c.id === "earp") {
+        // White shirt & black string tie
+        ctx.fillStyle = "#f2efe9";
+        ctx.beginPath(); ctx.moveTo(cx - 14, baseY - 90); ctx.lineTo(cx + 14, baseY - 90); ctx.lineTo(cx, baseY - 56); ctx.closePath(); ctx.fill(); inkStroke(1.8);
+        ctx.strokeStyle = "#140f0c"; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(cx, baseY - 82); ctx.lineTo(cx - 6, baseY - 58); ctx.moveTo(cx, baseY - 82); ctx.lineTo(cx + 6, baseY - 58); ctx.stroke();
+        // Gold Sheriff Star
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath(); ctx.arc(cx - 22, baseY - 54, 7.5, 0, Math.PI * 2); ctx.fill(); inkStroke(1.8);
+        // Skull
+        drawSkull(cx, baseY - 124, 28, 0.62);
+        // Thick Wyatt Earp Handlebar/Walrus Mustache
+        ctx.fillStyle = "#2b1d14";
+        ctx.beginPath();
+        ctx.moveTo(cx, baseY - 108);
+        ctx.quadraticCurveTo(cx - 14, baseY - 114, cx - 26, baseY - 102);
+        ctx.quadraticCurveTo(cx - 16, baseY - 94, cx, baseY - 100);
+        ctx.quadraticCurveTo(cx + 16, baseY - 94, cx + 26, baseY - 102);
+        ctx.quadraticCurveTo(cx + 14, baseY - 114, cx, baseY - 108);
+        ctx.fill(); inkStroke(2);
+        // Wide-brimmed Frontier Hat
+        ctx.fillStyle = "#241d18";
+        ctx.beginPath(); ctx.ellipse(cx, baseY - 142, 44, 9, 0, 0, Math.PI * 2); ctx.fill(); inkStroke(2.8);
+        ctx.beginPath(); ctx.roundRect(cx - 22, baseY - 170, 44, 30, 8); ctx.fill(); inkStroke(2.8);
+        ctx.fillStyle = "#6e4e2e";
+        ctx.fillRect(cx - 22, baseY - 149, 44, 6); inkStroke(1.2);
+
       } else if (c.id === "snow") {
         drawSkull(cx, baseY - 124, 28, 0.62, { eye: "#61d9ff" });
-        // Knight visor helmet
         ctx.fillStyle = "#95a3b3";
         ctx.beginPath(); ctx.arc(cx, baseY - 134, 30, Math.PI, 0); ctx.fill(); inkStroke(3);
-        // Tiny white Snom on shoulder
         ctx.fillStyle = "#f5fbff";
         ctx.beginPath(); ctx.ellipse(cx + 30, baseY - 92, 14, 10, 0, 0, Math.PI * 2); ctx.fill(); inkStroke(2);
+
       } else if (c.id === "grimrider") {
-        // Dark hood
         ctx.fillStyle = "#1a1821";
         ctx.beginPath(); ctx.arc(cx, baseY - 124, 36, Math.PI * 0.85, Math.PI * 2.15); ctx.fill(); inkStroke(3);
         drawSkull(cx, baseY - 122, 26, 0.58);
-        // Large fluffy sheep
         ctx.fillStyle = "#fffdf7";
         ctx.beginPath(); ctx.arc(cx, baseY - 46, 22, 0, Math.PI * 2); ctx.fill(); inkStroke(2.5);
         ctx.beginPath(); ctx.arc(cx - 18, baseY - 42, 14, 0, Math.PI * 2); ctx.fill(); inkStroke(2);
         ctx.beginPath(); ctx.arc(cx + 18, baseY - 42, 14, 0, Math.PI * 2); ctx.fill(); inkStroke(2);
         ctx.fillStyle = "#2b2623";
         ctx.beginPath(); ctx.ellipse(cx + 22, baseY - 56, 10, 8, 0, 0, Math.PI * 2); ctx.fill(); inkStroke(2);
+
       } else if (c.id === "gymrat") {
-        // Sniper rifle on back
+        // Sniper rifle strapped on back
         ctx.strokeStyle = "#3b2413"; ctx.lineWidth = 6;
         ctx.beginPath(); ctx.moveTo(cx - 38, baseY - 14); ctx.lineTo(cx + 36, baseY - 156); ctx.stroke();
-        // Rat head
+        // Rat ears & head
         ctx.fillStyle = "#7d7670";
         ctx.beginPath(); ctx.arc(cx - 24, baseY - 146, 12, 0, Math.PI * 2); ctx.fill(); inkStroke(2.2);
         ctx.beginPath(); ctx.arc(cx + 24, baseY - 146, 12, 0, Math.PI * 2); ctx.fill(); inkStroke(2.2);
         ctx.beginPath(); ctx.arc(cx, baseY - 120, 29, 0, Math.PI * 2); ctx.fill(); inkStroke(3);
+        // Clearly visible dark eyes with white catchlights
+        ctx.fillStyle = "#140f0c";
+        ctx.beginPath(); ctx.arc(cx - 11, baseY - 128, 4.8, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx + 11, baseY - 128, 4.8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.arc(cx - 9.5, baseY - 129.5, 1.8, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx + 12.5, baseY - 129.5, 1.8, 0, Math.PI * 2); ctx.fill();
         // Heavy iron dumbbell in mouth
         ctx.fillStyle = "#262b30";
         ctx.fillRect(cx - 30, baseY - 108, 60, 6);
         ctx.fillRect(cx - 34, baseY - 118, 12, 26); inkStroke(2);
         ctx.fillRect(cx + 22, baseY - 118, 12, 26); inkStroke(2);
+
       } else if (c.id === "kiki") {
-        // Finnish flag cape
         ctx.fillStyle = "#f5f7fa";
         ctx.fillRect(cx - 44, baseY - 88, 88, 72); inkStroke(2.5);
         ctx.fillStyle = "#003580";
         ctx.fillRect(cx - 10, baseY - 88, 18, 72);
         ctx.fillRect(cx - 44, baseY - 62, 88, 18);
         drawSkull(cx, baseY - 124, 28, 0.6);
+
       } else if (c.id !== "chambo") {
-        // Generic / other VIP skeleton soldiers with Brodie/Stahlhelm
         drawSkull(cx, baseY - 124, 28, 0.62);
-        ctx.fillStyle = c.id === "gunny" || c.id === "earp" ? "#6b4728" : "#4b5437";
+        ctx.fillStyle = c.id === "gunny" ? "#6b4728" : "#4b5437";
         ctx.beginPath();
         ctx.arc(cx, baseY - 134, 31, Math.PI, 0);
         ctx.closePath();
         ctx.fill(); inkStroke(3);
       }
 
-      // Bold Visible Nameplate directly on the counter edge
-      const plateW = Math.min(126, Math.max(82, c.name.length * 8.5 + 18));
-      ctx.fillStyle = c.isVip ? "#140f0c" : "#2c311f";
-      ctx.beginPath();
-      ctx.roundRect(cx - plateW / 2, COUNTER_Y + 2, plateW, 24, 6);
-      ctx.fill();
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = c.isVip ? "#d4a24c" : "#8f9678";
-      ctx.stroke();
-
-      ctx.fillStyle = c.isVip ? "#ffd166" : "#f4e6c9";
-      ctx.font = "900 11px Arial";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(c.name, cx, COUNTER_Y + 14.5);
-
-      // Speech bubble order & patience bar (only when waiting at counter)
+      // Speech bubble order & patience bar
       if (!c.happy && c.order) {
         const bw = c.order.length === 2 ? 104 : 62;
         const bx = cx - bw / 2;
@@ -1452,7 +1444,6 @@
           ctx.fillText(ITEMS[itemKey].label.toUpperCase(), ix, by + 23);
         });
 
-        // Patience bar
         const pct = Math.max(0, c.patience / c.maxPatience);
         ctx.fillStyle = "#140f0c";
         ctx.fillRect(bx + 6, by + 35, bw - 12, 6);
@@ -1472,7 +1463,6 @@
       lastTs = ts;
       timeSec += dt;
 
-      // Dust drift
       dust.forEach(d => {
         d.y += d.s * dt;
         if (d.y > COUNTER_Y) {
@@ -1514,27 +1504,24 @@
         });
       }
 
-      // Walk-off animations
       for (let i = walkers.length - 1; i >= 0; i--) {
         walkers[i].x += walkers[i].vx * dt;
         if (walkers[i].x < -120 || walkers[i].x > W + 120) walkers.splice(i, 1);
       }
 
-      // Floating comic pops
       for (let i = pops.length - 1; i >= 0; i--) {
         pops[i].y -= 42 * dt;
         pops[i].life -= dt * 1.1;
         if (pops[i].life <= 0) pops.splice(i, 1);
       }
 
-      // Render
       ctx.clearRect(0, 0, W, H);
       drawBackground();
       customers.forEach(c => { if (c) drawCharacter(c); });
       walkers.forEach(w => drawCharacter(w));
       drawCounter();
 
-      // Re-draw nameplates cleanly on top of counter lip
+      // Bold Visible Nameplates on top of counter edge
       customers.forEach(c => {
         if (!c) return;
         const plateW = Math.min(126, Math.max(82, c.name.length * 8.5 + 18));
@@ -1552,7 +1539,6 @@
         ctx.fillText(c.name, c.x, COUNTER_Y + 16.5);
       });
 
-      // Comic pops
       pops.forEach(p => {
         ctx.save();
         ctx.globalAlpha = Math.max(0, p.life);
@@ -1569,7 +1555,6 @@
       requestAnimationFrame(loop);
     }
 
-    // Wire up UI buttons
     document.getElementById("start-btn").addEventListener("click", startGame);
     document.getElementById("retry-btn").addEventListener("click", startGame);
     document.getElementById("clear-tray-btn").addEventListener("click", clearTray);
