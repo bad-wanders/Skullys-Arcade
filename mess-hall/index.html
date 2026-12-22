@@ -1,1 +1,1605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>The Mess Hall - Skully's Arcade</title>
+  <style>
+    :root {
+      --ink: #140f0c;
+      --brass: #d4a24c;
+      --brass-dark: #8e6522;
+      --olive: #4b5335;
+      --olive-dark: #2c311f;
+      --cream: #f4e6c9;
+      --red: #c93b2b;
+      --green: #3c8d40;
+    }
 
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at center, #261e17 0%, #0d0a08 100%);
+      font-family: 'Impact', 'Arial Black', system-ui, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      color: var(--cream);
+    }
+
+    /* 9:16 Portrait Mobile Cabinet */
+    #app {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      height: 100%;
+      max-height: 820px;
+      background: #1a1410;
+      border: 4px solid var(--ink);
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.9), 0 0 0 2px var(--brass-dark);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top HUD */
+    #hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 8px;
+      background: linear-gradient(180deg, #32281f 0%, #1c1611 100%);
+      border-bottom: 3px solid var(--ink);
+      gap: 6px;
+      z-index: 10;
+    }
+
+    .hud-stats {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+    }
+
+    .hud-pill {
+      background: #140f0c;
+      border: 2px solid var(--brass-dark);
+      border-radius: 6px;
+      padding: 3px 7px;
+      color: var(--cream);
+      white-space: nowrap;
+    }
+
+    .hud-pill span {
+      color: var(--brass);
+    }
+
+    .strikes {
+      color: var(--red);
+      font-size: 14px;
+      letter-spacing: 1px;
+    }
+
+    .hud-actions {
+      display: flex;
+      gap: 5px;
+    }
+
+    .icon-btn {
+      background: linear-gradient(180deg, var(--olive) 0%, var(--olive-dark) 100%);
+      color: var(--cream);
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      cursor: pointer;
+      text-decoration: none;
+      box-shadow: 0 2px 0 var(--ink);
+    }
+
+    .icon-btn:active {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+
+    /* Main Canvas Stage */
+    #stage-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      background: #1c1611;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    /* Rush Hour Banner */
+    #rush-banner {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%) scale(0);
+      background: var(--red);
+      color: #fff;
+      border: 3px solid var(--ink);
+      padding: 4px 14px;
+      font-size: 18px;
+      letter-spacing: 1.5px;
+      border-radius: 6px;
+      box-shadow: 0 4px 0 var(--ink);
+      pointer-events: none;
+      transition: transform 0.2s cubic-bezier(0.2, 1.4, 0.4, 1);
+      z-index: 8;
+      white-space: nowrap;
+    }
+
+    #rush-banner.show {
+      transform: translateX(-50%) scale(1);
+    }
+
+    /* Tray Bar */
+    #tray-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 10px;
+      background: #241c15;
+      border-top: 3px solid var(--ink);
+      border-bottom: 3px solid var(--ink);
+      gap: 8px;
+    }
+
+    .tray-label {
+      font-size: 13px;
+      color: var(--brass);
+      letter-spacing: 1px;
+    }
+
+    .tray-slots {
+      display: flex;
+      gap: 8px;
+      flex: 1;
+      justify-content: center;
+    }
+
+    .tray-slot {
+      width: 78px;
+      height: 36px;
+      background: #140f0c;
+      border: 2px dashed var(--brass-dark);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-family: Arial, sans-serif;
+      font-weight: 800;
+      font-size: 10px;
+      color: var(--cream);
+      text-transform: uppercase;
+    }
+
+    .tray-slot.filled {
+      border-style: solid;
+      border-color: var(--brass);
+      background: #2d231a;
+    }
+
+    .clear-btn {
+      background: #8a2c22;
+      color: #fff;
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 2px 0 var(--ink);
+    }
+
+    .clear-btn:active {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+
+    /* Station Buttons */
+    #stations {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      padding: 6px 8px 8px;
+      background: #18130e;
+    }
+
+    .station-btn {
+      background: linear-gradient(180deg, #4b3d2e 0%, #2d241b 100%);
+      border: 2px solid var(--ink);
+      border-radius: 7px;
+      padding: 5px 4px;
+      color: var(--cream);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 var(--ink), inset 0 1px 0 rgba(255,255,255,0.18);
+      transition: transform 0.06s;
+    }
+
+    .station-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--ink);
+    }
+
+    .station-btn svg {
+      width: 26px;
+      height: 26px;
+      display: block;
+    }
+
+    .station-btn span {
+      font-family: Arial, sans-serif;
+      font-weight: 900;
+      font-size: 10px;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+      color: #f7e9cd;
+    }
+
+    /* Overlays */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(14, 10, 8, 0.88);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      z-index: 20;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .title-card {
+      background: linear-gradient(180deg, #352a20 0%, #1d1711 100%);
+      border: 4px solid var(--ink);
+      box-shadow: 0 8px 0 var(--ink), 0 0 0 2px var(--brass);
+      border-radius: 12px;
+      padding: 22px 18px;
+      width: 100%;
+      max-width: 340px;
+    }
+
+    .game-title {
+      font-size: 36px;
+      line-height: 1;
+      color: var(--brass);
+      text-shadow: 3px 3px 0 var(--ink);
+      margin: 0 0 4px;
+      letter-spacing: 1px;
+    }
+
+    .subtitle {
+      font-family: Arial, sans-serif;
+      font-weight: 800;
+      font-size: 11px;
+      letter-spacing: 2px;
+      color: #c9b99b;
+      margin: 0 0 14px;
+      text-transform: uppercase;
+    }
+
+    .how-to {
+      font-family: Arial, sans-serif;
+      font-size: 12px;
+      line-height: 1.4;
+      color: #e6d7be;
+      background: #140f0c;
+      border: 2px solid var(--brass-dark);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 16px;
+    }
+
+    .primary-btn {
+      width: 100%;
+      background: linear-gradient(180deg, #e0af52 0%, #b37c24 100%);
+      color: var(--ink);
+      border: 3px solid var(--ink);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: inherit;
+      font-size: 20px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--ink);
+      margin-bottom: 10px;
+      display: block;
+      text-decoration: none;
+    }
+
+    .primary-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--ink);
+    }
+
+    .secondary-btn {
+      width: 100%;
+      background: linear-gradient(180deg, var(--olive) 0%, var(--olive-dark) 100%);
+      color: var(--cream);
+      border: 3px solid var(--ink);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: inherit;
+      font-size: 15px;
+      letter-spacing: 0.8px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 var(--ink);
+      display: block;
+      text-decoration: none;
+    }
+
+    .secondary-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--ink);
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .btn-row .primary-btn,
+    .btn-row .secondary-btn {
+      margin-bottom: 0;
+      font-size: 15px;
+      padding: 10px 6px;
+    }
+
+    /* Callsign input */
+    #callsign-input {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 6px;
+      border: 3px solid var(--ink);
+      background: #f4e6c9;
+      color: var(--ink);
+      font-family: Arial, sans-serif;
+      font-weight: 900;
+      font-size: 15px;
+      text-align: center;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    #lb-status {
+      font-family: Arial, sans-serif;
+      font-size: 11px;
+      color: var(--brass);
+      min-height: 16px;
+      margin-bottom: 6px;
+    }
+
+    /* Leaderboard list */
+    #lb-list {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 12px;
+      max-height: 290px;
+      overflow-y: auto;
+      background: #140f0c;
+      border: 2px solid var(--brass-dark);
+      border-radius: 8px;
+      text-align: left;
+    }
+
+    #lb-list li {
+      display: grid;
+      grid-template-columns: 28px 1fr auto auto;
+      gap: 8px;
+      padding: 7px 10px;
+      border-bottom: 1px solid #2b221a;
+      font-family: Arial, sans-serif;
+      font-size: 12px;
+      font-weight: 800;
+      align-items: center;
+    }
+
+    #lb-list li:last-child {
+      border-bottom: none;
+    }
+
+    .lb-rank { color: var(--brass); }
+    .lb-name { color: var(--cream); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lb-shift { color: #9c8f78; font-size: 10px; }
+    .lb-score { color: #8de07a; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- TOP HUD -->
+    <div id="hud">
+      <div class="hud-stats">
+        <div class="hud-pill">PTS <span id="score-val">0</span></div>
+        <div class="hud-pill">SHF <span id="shift-val">1</span></div>
+        <div class="hud-pill strikes" id="strikes-val">✖ 0/3</div>
+      </div>
+      <div class="hud-actions">
+        <button class="icon-btn" id="lb-open-btn" title="Leaderboard">🏆</button>
+        <button class="icon-btn" id="mute-btn" title="Toggle Sound">🔊</button>
+        <a class="icon-btn" href="../index.html" title="Main Menu">⌂</a>
+      </div>
+    </div>
+
+    <!-- CANVAS STAGE -->
+    <div id="stage-wrap">
+      <canvas id="gameCanvas"></canvas>
+      <div id="rush-banner">RUSH HOUR!</div>
+
+      <!-- START SCREEN -->
+      <div class="overlay" id="start-overlay">
+        <div class="title-card">
+          <h1 class="game-title">THE MESS HALL</h1>
+          <p class="subtitle">Skully's Arcade • WWII Canteen</p>
+          <div class="how-to">
+            Tap stations to load your <strong>2-slot tray</strong>, then tap a soldier or VIP to serve their order before their patience runs out!
+            <br/><br/>
+            Watch out for <strong>RUSH HOUR</strong> when <strong>BEAR</strong> storms in! 3 strikes closes the canteen.
+          </div>
+          <button class="primary-btn" id="start-btn">OPEN THE CANTEEN</button>
+          <button class="secondary-btn" id="start-lb-btn">🏆 TOP 10 LEADERBOARD</button>
+        </div>
+      </div>
+
+      <!-- GAME OVER SCREEN -->
+      <div class="overlay hidden" id="gameover-overlay">
+        <div class="title-card">
+          <h1 class="game-title" style="color: var(--red);">CLOSED DOWN!</h1>
+          <p class="subtitle" id="final-stats">SCORE: 0 • SHIFT: 1</p>
+          <input type="text" id="callsign-input" maxlength="14" placeholder="ENTER CALLSIGN" />
+          <div id="lb-status"></div>
+          <button class="primary-btn" id="submit-score-btn">SUBMIT SCORE</button>
+          <div class="btn-row">
+            <button class="secondary-btn" id="retry-btn">PLAY AGAIN</button>
+            <a class="secondary-btn" href="../index.html">⌂ MAIN MENU</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- LEADERBOARD MODAL -->
+      <div class="overlay hidden" id="lb-overlay">
+        <div class="title-card">
+          <h1 class="game-title" style="font-size: 28px;">TOP 10 CANTEEN</h1>
+          <p class="subtitle" id="lb-source-label">SKULLY'S ARCADE LIVE</p>
+          <ul id="lb-list">
+            <li><span class="lb-rank">-</span><span class="lb-name">Loading...</span><span class="lb-shift"></span><span class="lb-score"></span></li>
+          </ul>
+          <button class="secondary-btn" id="lb-close-btn">CLOSE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRAY BAR -->
+    <div id="tray-bar">
+      <div class="tray-label">TRAY</div>
+      <div class="tray-slots">
+        <div class="tray-slot" id="slot-0">EMPTY</div>
+        <div class="tray-slot" id="slot-1">EMPTY</div>
+      </div>
+      <button class="clear-btn" id="clear-tray-btn">CLEAR</button>
+    </div>
+
+    <!-- 9 SERVING STATIONS -->
+    <div id="stations"></div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // SKULLY'S ARCADE - FIREBASE REALTIME DATABASE LEADERBOARD
+    // =========================================================================
+    const LEADERBOARD_API_URL = "https://skullys-arcade-default-rtdb.europe-west1.firebasedatabase.app/scores/mess_hall.json";
+    const LOCAL_SCORES_KEY = "skullys_mess_hall_scores_v1";
+    const CALLSIGN_KEY = "skullys_mess_hall_callsign";
+
+    async function fetchLeaderboard() {
+      const sourceEl = document.getElementById("lb-source-label");
+      try {
+        const res = await fetch(LEADERBOARD_API_URL, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        const rows = [];
+        if (data && typeof data === "object") {
+          Object.values(data).forEach(item => {
+            if (item && typeof item.score === "number") {
+              rows.push({
+                name: String(item.name || "SKULLY").slice(0, 14).toUpperCase(),
+                score: item.score,
+                shift: item.shift || 1
+              });
+            }
+          });
+        }
+        rows.sort((a, b) => b.score - a.score);
+        if (sourceEl) sourceEl.textContent = "SKULLY'S ARCADE • LIVE";
+        return rows.slice(0, 10);
+      } catch (e) {
+        if (sourceEl) sourceEl.textContent = "OFFLINE • LOCAL SCORES";
+        try {
+          const raw = localStorage.getItem(LOCAL_SCORES_KEY);
+          const rows = raw ? JSON.parse(raw) : [];
+          rows.sort((a, b) => b.score - a.score);
+          return rows.slice(0, 10);
+        } catch {
+          return [];
+        }
+      }
+    }
+
+    async function submitLeaderboardScore(name, score, shift) {
+      const cleanName = (name || "PRIVATE").trim().toUpperCase().slice(0, 14) || "PRIVATE";
+      localStorage.setItem(CALLSIGN_KEY, cleanName);
+
+      // Always save locally as fallback
+      try {
+        const raw = localStorage.getItem(LOCAL_SCORES_KEY);
+        const rows = raw ? JSON.parse(raw) : [];
+        rows.push({ name: cleanName, score, shift, ts: Date.now() });
+        rows.sort((a, b) => b.score - a.score);
+        localStorage.setItem(LOCAL_SCORES_KEY, JSON.stringify(rows.slice(0, 10)));
+      } catch {}
+
+      // Post to live Firebase RTDB
+      const res = await fetch(LEADERBOARD_API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: cleanName, score, shift, ts: Date.now() })
+      });
+      if (!res.ok) throw new Error("Firebase POST failed");
+      return true;
+    }
+
+    async function openLeaderboardModal() {
+      const overlay = document.getElementById("lb-overlay");
+      const list = document.getElementById("lb-list");
+      overlay.classList.remove("hidden");
+      list.innerHTML = '<li><span class="lb-rank">...</span><span class="lb-name">Loading scores...</span><span class="lb-shift"></span><span class="lb-score"></span></li>';
+      const rows = await fetchLeaderboard();
+      if (!rows.length) {
+        list.innerHTML = '<li><span class="lb-rank">-</span><span class="lb-name">No scores yet!</span><span class="lb-shift"></span><span class="lb-score"></span></li>';
+        return;
+      }
+      list.innerHTML = rows.map((r, i) => `
+        <li>
+          <span class="lb-rank">#${i + 1}</span>
+          <span class="lb-name">${escapeHtml(r.name)}</span>
+          <span class="lb-shift">SHF ${r.shift}</span>
+          <span class="lb-score">${r.score.toLocaleString()}</span>
+        </li>
+      `).join("");
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    // =========================================================================
+    // PROCEDURAL BUSY PUB / WWII MESS HALL AUDIO
+    // =========================================================================
+    const AudioFX = {
+      ctx: null,
+      muted: false,
+      masterGain: null,
+      ambientStarted: false,
+
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          this.ctx = new AC();
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = this.muted ? 0 : 0.42;
+          this.masterGain.connect(this.ctx.destination);
+        }
+        if (this.ctx.state === "suspended") {
+          this.ctx.resume().catch(() => {});
+        }
+        if (!this.ambientStarted && this.ctx) {
+          this.startAmbience();
+        }
+      },
+
+      toggleMute() {
+        this.muted = !this.muted;
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.42, this.ctx.currentTime, 0.05);
+        }
+        return this.muted;
+      },
+
+      startAmbience() {
+        this.ambientStarted = true;
+        const ctx = this.ctx;
+
+        // Crowd noise buffer (2.5s looped pink-ish noise)
+        const bufSize = ctx.sampleRate * 2.5;
+        const noiseBuf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+        const out = noiseBuf.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < bufSize; i++) {
+          const w = Math.random() * 2 - 1;
+          b0 = 0.997 * b0 + w * 0.029;
+          b1 = 0.985 * b1 + w * 0.032;
+          b2 = 0.950 * b2 + w * 0.048;
+          out[i] = (b0 + b1 + b2 + w * 0.06) * 0.8;
+        }
+
+        // Chatter bed 1 (low warm murmur)
+        const bed1 = ctx.createBufferSource();
+        bed1.buffer = noiseBuf; bed1.loop = true;
+        const f1 = ctx.createBiquadFilter(); f1.type = "bandpass"; f1.frequency.value = 340; f1.Q.value = 1.1;
+        const g1 = ctx.createGain(); g1.gain.value = 0.55;
+        const lfo1 = ctx.createOscillator(); lfo1.frequency.value = 0.45;
+        const lg1 = ctx.createGain(); lg1.gain.value = 110;
+        lfo1.connect(lg1); lg1.connect(f1.frequency);
+        bed1.connect(f1); f1.connect(g1); g1.connect(this.masterGain);
+        bed1.start(); lfo1.start();
+
+        // Chatter bed 2 (mid conversation)
+        const bed2 = ctx.createBufferSource();
+        bed2.buffer = noiseBuf; bed2.loop = true;
+        const f2 = ctx.createBiquadFilter(); f2.type = "bandpass"; f2.frequency.value = 690; f2.Q.value = 1.4;
+        const g2 = ctx.createGain(); g2.gain.value = 0.35;
+        const lfo2 = ctx.createOscillator(); lfo2.frequency.value = 0.8;
+        const lg2 = ctx.createGain(); lg2.gain.value = 190;
+        lfo2.connect(lg2); lg2.connect(f2.frequency);
+        bed2.connect(f2); f2.connect(g2); g2.connect(this.masterGain);
+        bed2.start(); lfo2.start();
+
+        // Subtle 92Hz bunker hum
+        const hum = ctx.createOscillator();
+        hum.type = "sine"; hum.frequency.value = 92;
+        const hg = ctx.createGain(); hg.gain.value = 0.06;
+        hum.connect(hg); hg.connect(this.masterGain);
+        hum.start();
+
+        // Random pub clinks / mug thuds
+        const scheduleClink = () => {
+          setTimeout(() => {
+            if (!this.muted && this.ctx && this.ctx.state === "running") {
+              const r = Math.random();
+              if (r < 0.55) this.clinkGlass();
+              else if (r < 0.85) this.mugThud();
+              else this.chatterBurst();
+            }
+            scheduleClink();
+          }, 900 + Math.random() * 2400);
+        };
+        scheduleClink();
+      },
+
+      clinkGlass() {
+        const ctx = this.ctx, t = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(2400 + Math.random() * 1100, t);
+        g.gain.setValueAtTime(0.08, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+        osc.connect(g); g.connect(this.masterGain);
+        osc.start(t); osc.stop(t + 0.15);
+      },
+
+      mugThud() {
+        const ctx = this.ctx, t = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(140, t);
+        osc.frequency.exponentialRampToValueAtTime(55, t + 0.09);
+        g.gain.setValueAtTime(0.16, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+        osc.connect(g); g.connect(this.masterGain);
+        osc.start(t); osc.stop(t + 0.12);
+      },
+
+      chatterBurst() {
+        const ctx = this.ctx, t = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(260 + Math.random() * 180, t);
+        osc.frequency.linearRampToValueAtTime(340 + Math.random() * 120, t + 0.18);
+        const f = ctx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 520;
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.045, t + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+        osc.connect(f); f.connect(g); g.connect(this.masterGain);
+        osc.start(t); osc.stop(t + 0.26);
+      },
+
+      pop() {
+        if (!this.ctx || this.muted) return;
+        const t = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = "triangle"; o.frequency.setValueAtTime(420, t);
+        o.frequency.exponentialRampToValueAtTime(680, t + 0.07);
+        g.gain.setValueAtTime(0.22, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+        o.connect(g); g.connect(this.masterGain);
+        o.start(t); o.stop(t + 0.1);
+      },
+
+      serve() {
+        if (!this.ctx || this.muted) return;
+        const t = this.ctx.currentTime;
+        [523, 659, 784].forEach((freq, i) => {
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = "triangle"; o.frequency.value = freq;
+          g.gain.setValueAtTime(0.18, t + i * 0.05);
+          g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.05 + 0.15);
+          o.connect(g); g.connect(this.masterGain);
+          o.start(t + i * 0.05); o.stop(t + i * 0.05 + 0.16);
+        });
+      },
+
+      buzzer() {
+        if (!this.ctx || this.muted) return;
+        const t = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = "sawtooth"; o.frequency.setValueAtTime(160, t);
+        o.frequency.linearRampToValueAtTime(95, t + 0.25);
+        g.gain.setValueAtTime(0.22, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+        o.connect(g); g.connect(this.masterGain);
+        o.start(t); o.stop(t + 0.3);
+      }
+    };
+
+    window.addEventListener("pointerdown", () => AudioFX.init(), { once: true });
+
+    // =========================================================================
+    // MENU ITEMS (9 STATIONS — INCLUDING ARMY RATIONS & COORS BOTTLE)
+    // =========================================================================
+    const ITEMS = {
+      beer: {
+        label: "Beer",
+        svg: `<svg viewBox="0 0 32 32"><rect x="7" y="9" width="14" height="19" rx="2" fill="#d99a26" stroke="#140f0c" stroke-width="2.5"/><path d="M21 13h4a3 3 0 0 1 0 6h-4" fill="none" stroke="#140f0c" stroke-width="2.5"/><rect x="6" y="5" width="16" height="6" rx="3" fill="#fff5df" stroke="#140f0c" stroke-width="2.2"/></svg>`
+      },
+      rations: {
+        label: "Rations",
+        svg: `<svg viewBox="0 0 32 32"><rect x="4" y="10" width="24" height="16" rx="2" fill="#5e6b43" stroke="#140f0c" stroke-width="2.5"/><rect x="7" y="14" width="18" height="8" rx="1" fill="#d8cca8" stroke="#140f0c" stroke-width="1.5"/><path d="M4 10l4-4h16l4 4" fill="#9ea39b" stroke="#140f0c" stroke-width="2"/><line x1="10" y1="18" x2="22" y2="18" stroke="#140f0c" stroke-width="1.8"/></svg>`
+      },
+      cigar: {
+        label: "Cigar",
+        svg: `<svg viewBox="0 0 32 32"><rect x="5" y="14" width="22" height="7" rx="3" fill="#6b3e26" stroke="#140f0c" stroke-width="2.5"/><rect x="22" y="14" width="5" height="7" rx="1" fill="#e84a27" stroke="#140f0c" stroke-width="2"/><rect x="11" y="14" width="4" height="7" fill="#d4a24c" stroke="#140f0c" stroke-width="1.5"/></svg>`
+      },
+      coffee: {
+        label: "Coffee",
+        svg: `<svg viewBox="0 0 32 32"><rect x="6" y="10" width="16" height="17" rx="3" fill="#e6dcc8" stroke="#140f0c" stroke-width="2.5"/><path d="M22 14h3a3 3 0 0 1 0 6h-3" fill="none" stroke="#140f0c" stroke-width="2.5"/><path d="M10 4c0 3 2 3 2 5M16 4c0 3 2 3 2 5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`
+      },
+      coors: {
+        label: "Coors",
+        svg: `<svg viewBox="0 0 32 32"><path d="M13 3h6v4l3 7v14a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2V14l3-7z" fill="#d49428" stroke="#140f0c" stroke-width="2.2"/><rect x="13" y="3" width="6" height="4" fill="#d4a24c" stroke="#140f0c" stroke-width="1.8"/><rect x="10.5" y="16" width="11" height="8" rx="1" fill="#f7eed6" stroke="#140f0c" stroke-width="1.5"/><line x1="12" y1="20" x2="20" y2="20" stroke="#b52a24" stroke-width="2.2"/></svg>`
+      },
+      guinness: {
+        label: "Guinness",
+        svg: `<svg viewBox="0 0 32 32"><path d="M9 5h14l-2 23H11z" fill="#171412" stroke="#140f0c" stroke-width="2.5"/><rect x="9" y="5" width="14" height="5" fill="#f7f1e1" stroke="#140f0c" stroke-width="2"/><path d="M14 15h4l-2 6z" fill="#d4a24c"/></svg>`
+      },
+      coke: {
+        label: "Coke",
+        svg: `<svg viewBox="0 0 32 32"><path d="M12 3h8v4l3 6v14a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2V13l3-6z" fill="#2b1410" stroke="#140f0c" stroke-width="2.2"/><rect x="9" y="15" width="14" height="7" fill="#d62828" stroke="#140f0c" stroke-width="1.5"/></svg>`
+      },
+      fish: {
+        label: "Fish",
+        svg: `<svg viewBox="0 0 32 32"><path d="M5 16c4-6 12-7 18-1l4-4v10l-4-4c-6 6-14 5-18-1z" fill="#6d99a6" stroke="#140f0c" stroke-width="2.4"/><circle cx="11" cy="15" r="1.8" fill="#140f0c"/></svg>`
+      },
+      shrimp: {
+        label: "Shrimp",
+        svg: `<svg viewBox="0 0 32 32"><path d="M23 10c-5-4-14-1-14 7 0 6 6 9 12 7" fill="none" stroke="#140f0c" stroke-width="9" stroke-linecap="round"/><path d="M23 10c-5-4-14-1-14 7 0 6 6 9 12 7" fill="none" stroke="#f07241" stroke-width="5" stroke-linecap="round"/><circle cx="21" cy="10" r="1.6" fill="#140f0c"/></svg>`
+      }
+    };
+    const ITEM_KEYS = Object.keys(ITEMS);
+
+    // =========================================================================
+    // 19 CUSTOM VIPS + GENERIC WWII SKELETON SOLDIERS
+    // =========================================================================
+    const VIPS = [
+      { id: "bear", name: "BEAR", rushOnly: true, bonus: 350, patience: 10 },
+      { id: "wellington", name: "WELLINGTON", bonus: 180, patience: 15 },
+      { id: "gunny", name: "GUNNY", bonus: 180, patience: 15 },
+      { id: "dog", name: "DOG", bonus: 180, patience: 15 },
+      { id: "merlin", name: "MERLIN", bonus: 200, patience: 15 },
+      { id: "snow", name: "SNOW", bonus: 200, patience: 15 },
+      { id: "chambo", name: "CHAMBO", bonus: 180, patience: 15 },
+      { id: "energyzing", name: "ENERGYZING", bonus: 180, patience: 15 },
+      { id: "dobby", name: "DOBBY", bonus: 180, patience: 15 },
+      { id: "viper", name: "VIPER", bonus: 190, patience: 15 },
+      { id: "earp", name: "EARP", bonus: 180, patience: 15 },
+      { id: "psycho", name: "PSYCHO", bonus: 190, patience: 14 },
+      { id: "welsh", name: "WELSH DRAGON", bonus: 200, patience: 15 },
+      { id: "grimrider", name: "GRIMRIDER", bonus: 210, patience: 15 },
+      { id: "gymrat", name: "GYMRAT", bonus: 200, patience: 15 },
+      { id: "darragh", name: "DARRAGH", bonus: 190, patience: 15 },
+      { id: "wanders", name: "WANDERS", bonus: 220, patience: 15 },
+      { id: "flip", name: "FLIP", bonus: 200, patience: 15 },
+      { id: "kiki", name: "KIKI", bonus: 200, patience: 15 }
+    ];
+
+    // =========================================================================
+    // GAME STATE
+    // =========================================================================
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const W = 440, H = 540; // Logical portrait resolution
+    canvas.width = W;
+    canvas.height = H;
+
+    const SLOT_X = [82, 220, 358];
+    const COUNTER_Y = 398;
+
+    let running = false;
+    let score = 0;
+    let shift = 1;
+    let servedCount = 0;
+    let strikes = 0;
+    let rushTimer = 0;
+    let spawnTimer = 0;
+    let timeSec = 0;
+    let tray = [];
+    let customers = [null, null, null];
+    let walkers = [];
+    let pops = [];
+    let dust = Array.from({ length: 18 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * COUNTER_Y,
+      r: 1 + Math.random() * 2,
+      s: 6 + Math.random() * 12
+    }));
+
+    // Build station buttons
+    const stationsEl = document.getElementById("stations");
+    ITEM_KEYS.forEach(key => {
+      const btn = document.createElement("button");
+      btn.className = "station-btn";
+      btn.innerHTML = `${ITEMS[key].svg}<span>${ITEMS[key].label}</span>`;
+      btn.addEventListener("click", () => addToTray(key));
+      stationsEl.appendChild(btn);
+    });
+
+    function addToTray(key) {
+      if (!running) return;
+      AudioFX.init();
+      if (tray.length >= 2) {
+        AudioFX.buzzer();
+        return;
+      }
+      tray.push(key);
+      AudioFX.pop();
+      renderTray();
+    }
+
+    function clearTray() {
+      tray = [];
+      renderTray();
+    }
+
+    function renderTray() {
+      for (let i = 0; i < 2; i++) {
+        const el = document.getElementById(`slot-${i}`);
+        if (tray[i]) {
+          el.classList.add("filled");
+          el.innerHTML = `<span style="width:20px;height:20px;display:inline-flex">${ITEMS[tray[i]].svg}</span><span>${ITEMS[tray[i]].label}</span>`;
+        } else {
+          el.classList.remove("filled");
+          el.textContent = "EMPTY";
+        }
+      }
+    }
+
+    function updateHUD() {
+      document.getElementById("score-val").textContent = score.toLocaleString();
+      document.getElementById("shift-val").textContent = shift;
+      document.getElementById("strikes-val").textContent = `✖ ${strikes}/3`;
+    }
+
+    function startGame() {
+      AudioFX.init();
+      score = 0;
+      shift = 1;
+      servedCount = 0;
+      strikes = 0;
+      rushTimer = 0;
+      spawnTimer = 0.4;
+      tray = [];
+      customers = [null, null, null];
+      walkers = [];
+      pops = [];
+      running = true;
+      renderTray();
+      updateHUD();
+      document.getElementById("start-overlay").classList.add("hidden");
+      document.getElementById("gameover-overlay").classList.add("hidden");
+      document.getElementById("lb-overlay").classList.add("hidden");
+      document.getElementById("rush-banner").classList.remove("show");
+      spawnCustomer(1);
+    }
+
+    function endGame() {
+      running = false;
+      AudioFX.buzzer();
+      document.getElementById("final-stats").textContent = `SCORE: ${score.toLocaleString()} • SHIFT: ${shift}`;
+      document.getElementById("callsign-input").value = localStorage.getItem(CALLSIGN_KEY) || "";
+      document.getElementById("lb-status").textContent = "";
+      document.getElementById("submit-score-btn").disabled = false;
+      document.getElementById("gameover-overlay").classList.remove("hidden");
+    }
+
+    function pickRandomOrder() {
+      const twoItems = shift >= 2 && Math.random() < Math.min(0.65, 0.25 + shift * 0.08);
+      const first = ITEM_KEYS[Math.floor(Math.random() * ITEM_KEYS.length)];
+      if (!twoItems) return [first];
+      const second = ITEM_KEYS[Math.floor(Math.random() * ITEM_KEYS.length)];
+      return [first, second];
+    }
+
+    function spawnCustomer(forcedSlot = -1) {
+      const open = customers.map((c, i) => (c === null ? i : -1)).filter(i => i >= 0);
+      if (!open.length) return;
+      const slot = forcedSlot >= 0 && customers[forcedSlot] === null
+        ? forcedSlot
+        : open[Math.floor(Math.random() * open.length)];
+
+      const isRush = rushTimer > 0;
+      let spec;
+      if (isRush && Math.random() < 0.32) {
+        spec = VIPS[0]; // BEAR
+      } else if (Math.random() < 0.72) {
+        const pool = VIPS.filter(v => !v.rushOnly);
+        spec = pool[Math.floor(Math.random() * pool.length)];
+      } else {
+        spec = { id: "soldier", name: "PRIVATE", bonus: 100, patience: 16 };
+      }
+
+      const order = pickRandomOrder();
+      const maxP = Math.max(8, (spec.patience || 15) - (shift - 1) * 0.65 - (isRush ? 1.5 : 0));
+
+      customers[slot] = {
+        slot,
+        id: spec.id,
+        name: spec.name,
+        isVip: spec.id !== "soldier",
+        bonus: spec.bonus || 100,
+        order,
+        served: [],
+        patience: maxP,
+        maxPatience: maxP,
+        x: slot === 0 ? -70 : (slot === 2 ? W + 70 : W / 2),
+        targetX: SLOT_X[slot],
+        arrived: false,
+        phase: Math.random() * Math.PI * 2
+      };
+    }
+
+    function addPop(x, y, text, color) {
+      pops.push({ x, y, text, color, life: 1.0 });
+    }
+
+    canvas.addEventListener("pointerdown", e => {
+      if (!running) return;
+      AudioFX.init();
+      const rect = canvas.getBoundingClientRect();
+      const mx = (e.clientX - rect.left) * (W / rect.width);
+      const my = (e.clientY - rect.top) * (H / rect.height);
+
+      // Find tapped customer slot
+      let best = -1, bestDist = 80;
+      customers.forEach((c, i) => {
+        if (!c) return;
+        const d = Math.abs(mx - c.x);
+        if (d < bestDist && my > 60 && my < COUNTER_Y + 60) {
+          bestDist = d;
+          best = i;
+        }
+      });
+
+      if (best < 0) return;
+      const c = customers[best];
+      if (!tray.length) {
+        addPop(c.x, 190, "EMPTY TRAY!", "#ffbf47");
+        AudioFX.buzzer();
+        return;
+      }
+
+      let matchedAny = false;
+      for (let i = tray.length - 1; i >= 0; i--) {
+        const idx = c.order.indexOf(tray[i]);
+        if (idx >= 0) {
+          c.served.push(tray[i]);
+          c.order.splice(idx, 1);
+          tray.splice(i, 1);
+          matchedAny = true;
+        }
+      }
+
+      if (!matchedAny) {
+        addPop(c.x, 190, "WRONG!", "#ff594a");
+        AudioFX.buzzer();
+        return;
+      }
+
+      renderTray();
+      AudioFX.serve();
+
+      if (c.order.length === 0) {
+        const tip = Math.round((c.patience / c.maxPatience) * 80);
+        const gain = c.bonus + tip;
+        score += gain;
+        servedCount++;
+        addPop(c.x, 170, `+${gain}!`, "#7dff73");
+
+        // Trigger shift up & Rush Hour
+        const newShift = 1 + Math.floor(servedCount / 7);
+        if (newShift > shift) {
+          shift = newShift;
+          rushTimer = 11;
+          document.getElementById("rush-banner").classList.add("show");
+          addPop(W / 2, 120, `SHIFT ${shift}!`, "#ffd166");
+        }
+
+        // Walk off-screen carrying order
+        walkers.push({
+          ...c,
+          vx: c.slot === 0 ? -150 : 150,
+          happy: true
+        });
+        customers[best] = null;
+        updateHUD();
+      } else {
+        addPop(c.x, 190, "GOOD!", "#ffe066");
+      }
+    });
+
+    // =========================================================================
+    // CANVAS DRAWING (HEAVY COMIC-BOOK INK STYLE)
+    // =========================================================================
+    function inkStroke(w = 3) {
+      ctx.lineWidth = w;
+      ctx.strokeStyle = "#140f0c";
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.stroke();
+    }
+
+    function drawBackground() {
+      // Base bunker wall
+      const wg = ctx.createLinearGradient(0, 0, 0, COUNTER_Y);
+      wg.addColorStop(0, "#241d16");
+      wg.addColorStop(0.55, "#3a2e22");
+      wg.addColorStop(1, "#221a13");
+      ctx.fillStyle = wg;
+      ctx.fillRect(0, 0, W, COUNTER_Y);
+
+      // Curved steel ribs
+      ctx.strokeStyle = "#18130e";
+      ctx.lineWidth = 10;
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath();
+        ctx.arc(W / 2, 260, 145 + i * 68, Math.PI * 1.05, Math.PI * 1.95);
+        ctx.stroke();
+      }
+
+      // Wood wainscoting
+      ctx.fillStyle = "#4d3826";
+      ctx.fillRect(0, 250, W, 150);
+      ctx.strokeStyle = "#140f0c";
+      ctx.lineWidth = 2;
+      for (let x = 0; x < W; x += 28) {
+        ctx.beginPath();
+        ctx.moveTo(x, 250);
+        ctx.lineTo(x, 400);
+        ctx.stroke();
+      }
+
+      // Chalkboard menu
+      ctx.fillStyle = "#223026";
+      ctx.fillRect(140, 82, 160, 84);
+      inkStroke(3.5);
+      ctx.fillStyle = "#f4e6c9";
+      ctx.font = "900 12px Arial";
+      ctx.textAlign = "center";
+      ctx.fillText("TODAY'S RATIONS", W / 2, 100);
+      ctx.font = "700 10px Arial";
+      ctx.fillStyle = "#d9c8a5";
+      ctx.fillText("• ARMY RATIONS • BEER", W / 2, 118);
+      ctx.fillText("• COORS BOTTLE • GUINNESS", W / 2, 134);
+      ctx.fillText("• CIGARS • FISH • SHRIMP", W / 2, 150);
+
+      // Back shelves & bottles
+      ctx.fillStyle = "#5c3f28";
+      ctx.fillRect(14, 150, 104, 10); inkStroke(2);
+      ctx.fillRect(322, 150, 104, 10); inkStroke(2);
+      for (let i = 0; i < 5; i++) {
+        ctx.fillStyle = i % 2 ? "#426b40" : "#b87a24";
+        ctx.fillRect(24 + i * 18, 128, 12, 22); inkStroke(1.8);
+        ctx.fillStyle = i % 2 ? "#8c3027" : "#26201c";
+        ctx.fillRect(332 + i * 18, 128, 12, 22); inkStroke(1.8);
+      }
+
+      // Swaying pendant lamps & light cones
+      const sway = Math.sin(timeSec * 1.4) * 5;
+      [88, 220, 352].forEach(lx => {
+        ctx.strokeStyle = "#140f0c";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(lx, 0);
+        ctx.lineTo(lx + sway, 38);
+        ctx.stroke();
+
+        // Cone
+        const lg = ctx.createRadialGradient(lx + sway, 46, 5, lx + sway, 190, 155);
+        lg.addColorStop(0, "rgba(255, 220, 130, 0.28)");
+        lg.addColorStop(1, "rgba(255, 220, 130, 0)");
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.moveTo(lx + sway - 16, 44);
+        ctx.lineTo(lx + sway + 16, 44);
+        ctx.lineTo(lx + sway + 95, COUNTER_Y);
+        ctx.lineTo(lx + sway - 95, COUNTER_Y);
+        ctx.closePath();
+        ctx.fill();
+
+        // Shade
+        ctx.fillStyle = "#3d4232";
+        ctx.beginPath();
+        ctx.moveTo(lx + sway - 20, 44);
+        ctx.lineTo(lx + sway + 20, 44);
+        ctx.lineTo(lx + sway + 8, 30);
+        ctx.lineTo(lx + sway - 8, 30);
+        ctx.closePath();
+        ctx.fill();
+        inkStroke(2.5);
+      });
+
+      // Dust motes
+      ctx.fillStyle = "rgba(255, 236, 179, 0.45)";
+      dust.forEach(d => {
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    function drawCounter() {
+      // Mahogany counter top
+      const cg = ctx.createLinearGradient(0, COUNTER_Y, 0, H);
+      cg.addColorStop(0, "#8c5c34");
+      cg.addColorStop(0.18, "#6e4626");
+      cg.addColorStop(1, "#3b2413");
+      ctx.fillStyle = cg;
+      ctx.fillRect(0, COUNTER_Y, W, H - COUNTER_Y);
+
+      // Counter lip
+      ctx.fillStyle = "#b07b47";
+      ctx.fillRect(0, COUNTER_Y - 6, W, 14);
+      inkStroke(3.5);
+
+      // Brass trim line
+      ctx.fillStyle = "#d4a24c";
+      ctx.fillRect(0, COUNTER_Y + 8, W, 5);
+      inkStroke(1.5);
+    }
+
+    function drawSkull(cx, cy, r, jawW = 0.65, opts = {}) {
+      ctx.fillStyle = opts.bone || "#efe7d2";
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill(); inkStroke(3);
+
+      // Jaw
+      ctx.beginPath();
+      ctx.roundRect(cx - r * jawW, cy + r * 0.45, r * jawW * 2, r * 0.72, 6);
+      ctx.fill(); inkStroke(2.8);
+
+      // Teeth
+      ctx.strokeStyle = "#140f0c"; ctx.lineWidth = 2;
+      for (let i = -2; i <= 2; i++) {
+        ctx.beginPath();
+        ctx.moveTo(cx + i * (r * 0.22), cy + r * 0.75);
+        ctx.lineTo(cx + i * (r * 0.22), cy + r * 1.15);
+        ctx.stroke();
+      }
+
+      // Eyes
+      ctx.fillStyle = opts.eye || "#140f0c";
+      ctx.beginPath(); ctx.ellipse(cx - r * 0.36, cy + r * 0.02, r * 0.22, r * 0.26, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(cx + r * 0.36, cy + r * 0.02, r * 0.22, r * 0.26, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Nose
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + r * 0.22);
+      ctx.lineTo(cx - r * 0.14, cy + r * 0.48);
+      ctx.lineTo(cx + r * 0.14, cy + r * 0.48);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawCharacter(c) {
+      const bob = Math.sin(timeSec * 3.8 + c.phase) * 3;
+      const cx = c.x;
+      const baseY = COUNTER_Y - 4 + bob;
+      ctx.save();
+
+      // Body / shoulders default
+      const coatColor = c.id === "snow" ? "#7e8a99"
+        : c.id === "merlin" ? "#2f3d85"
+        : c.id === "chambo" ? "#f2f2f2"
+        : c.id === "kiki" ? "#d6e0e8"
+        : c.id === "wanders" ? "#4e5963"
+        : c.id === "flip" ? "#543242"
+        : c.id === "grimrider" ? "#24222b"
+        : c.id === "bear" ? "#5c3b22"
+        : c.id === "welsh" ? "#b83227"
+        : "#55613e";
+
+      if (c.id === "chambo") {
+        // Penguin in Hull FC hooped shirt
+        ctx.fillStyle = "#1c1f24";
+        ctx.beginPath(); ctx.roundRect(cx - 38, baseY - 102, 76, 108, 22); ctx.fill(); inkStroke(3);
+        ctx.fillStyle = "#f2f2f2";
+        ctx.fillRect(cx - 34, baseY - 82, 68, 16);
+        ctx.fillRect(cx - 34, baseY - 50, 68, 16);
+        ctx.fillRect(cx - 34, baseY - 18, 68, 16);
+        // Beak + cig
+        ctx.fillStyle = "#eb9b23";
+        ctx.beginPath(); ctx.moveTo(cx - 10, baseY - 122); ctx.lineTo(cx + 10, baseY - 122); ctx.lineTo(cx, baseY - 108); ctx.closePath(); ctx.fill(); inkStroke(2.2);
+        ctx.fillStyle = "#fff"; ctx.fillRect(cx + 6, baseY - 114, 18, 4); inkStroke(1.2);
+        ctx.fillStyle = "#ff5e00"; ctx.fillRect(cx + 22, baseY - 114, 4, 4);
+      } else {
+        ctx.fillStyle = coatColor;
+        ctx.beginPath();
+        ctx.roundRect(cx - 42, baseY - 92, 84, 98, 20);
+        ctx.fill(); inkStroke(3.2);
+      }
+
+      // Specific VIP details
+      if (c.id === "bear") {
+        // Angry Grizzly Bear
+        ctx.fillStyle = "#6e4728";
+        ctx.beginPath(); ctx.arc(cx - 32, baseY - 148, 13, 0, Math.PI * 2); ctx.fill(); inkStroke(2.5);
+        ctx.beginPath(); ctx.arc(cx + 32, baseY - 148, 13, 0, Math.PI * 2); ctx.fill(); inkStroke(2.5);
+        ctx.beginPath(); ctx.arc(cx, baseY - 120, 38, 0, Math.PI * 2); ctx.fill(); inkStroke(3);
+        // Snout
+        ctx.fillStyle = "#a67549";
+        ctx.beginPath(); ctx.ellipse(cx, baseY - 106, 18, 13, 0, 0, Math.PI * 2); ctx.fill(); inkStroke(2.5);
+        ctx.fillStyle = "#140f0c";
+        ctx.beginPath(); ctx.ellipse(cx, baseY - 111, 8, 5, 0, 0, Math.PI * 2); ctx.fill();
+        // Fierce angry eyes + furrowed brows
+        ctx.fillStyle = "#ff3b1f";
+        ctx.beginPath(); ctx.arc(cx - 14, baseY - 126, 5.5, 0, Math.PI * 2); ctx.fill(); inkStroke(1.5);
+        ctx.beginPath(); ctx.arc(cx + 14, baseY - 126, 5.5, 0, Math.PI * 2); ctx.fill(); inkStroke(1.5);
+        ctx.fillStyle = "#fff";
+        ctx.beginPath(); ctx.arc(cx - 14, baseY - 126, 2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx + 14, baseY - 126, 2, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#140f0c"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(cx - 24, baseY - 137); ctx.lineTo(cx - 5, baseY - 130); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 24, baseY - 137); ctx.lineTo(cx + 5, baseY - 130); ctx.stroke();
+        // Raised WWII Helmet (high above brow)
+        ctx.fillStyle = "#4d5939";
+        ctx.beginPath(); ctx.arc(cx, baseY - 148, 34, Math.PI, 0); ctx.closePath(); ctx.fill(); inkStroke(3);
+      } else if (c.id === "wanders") {
+        // WWII Robot-Skeleton with cyan visor, pistons & antenna
+        ctx.strokeStyle = "#b87333"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(cx - 14, baseY - 82); ctx.lineTo(cx - 14, baseY - 98); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 14, baseY - 82); ctx.lineTo(cx + 14, baseY - 98); ctx.stroke();
+        // Chest power core
+        ctx.fillStyle = "#00e5ff";
+        ctx.beginPath(); ctx.arc(cx, baseY - 46, 10, 0, Math.PI * 2); ctx.fill(); inkStroke(2);
+        // Antenna
+        ctx.strokeStyle = "#140f0c"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(cx + 26, baseY - 146); ctx.lineTo(cx + 28, baseY - 182); ctx.stroke();
+        ctx.fillStyle = (Math.floor(timeSec * 4) % 2) ? "#ff3b30" : "#00e5ff";
+        ctx.beginPath(); ctx.arc(cx + 28, baseY - 184, 5, 0, Math.PI * 2); ctx.fill(); inkStroke(1.5);
+        // Robot skull
+        drawSkull(cx, baseY - 126, 30, 0.68, { bone: "#7f8c96", eye: "#00e5ff" });
+        // Cyan LED Visor
+        ctx.fillStyle = "#00e5ff";
+        ctx.fillRect(cx - 22, baseY - 132, 44, 11); inkStroke(2);
+      } else if (c.id === "flip") {
+        // Flowing black hair behind
+        ctx.fillStyle = "#171417";
+        ctx.beginPath(); ctx.roundRect(cx - 38, baseY - 154, 76, 98, 28); ctx.fill(); inkStroke(2.8);
+        // Red neckerchief
+        ctx.fillStyle = "#c93b2b";
+        ctx.beginPath(); ctx.moveTo(cx - 20, baseY - 84); ctx.lineTo(cx + 20, baseY - 84); ctx.lineTo(cx, baseY - 62); ctx.closePath(); ctx.fill(); inkStroke(2);
+        drawSkull(cx, baseY - 124, 27, 0.56, { bone: "#f7efe1" });
+        // Eyelashes + lipstick
+        ctx.strokeStyle = "#140f0c"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(cx - 17, baseY - 128); ctx.lineTo(cx - 23, baseY - 133); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 17, baseY - 128); ctx.lineTo(cx + 23, baseY - 133); ctx.stroke();
+        // Hair bangs
+        ctx.fillStyle = "#171417";
+        ctx.beginPath(); ctx.arc(cx, baseY - 138, 29, Math.PI, 0); ctx.fill(); inkStroke(2);
+      } else if (c.id === "merlin") {
+        // White beard
+        ctx.fillStyle = "#f2efe9";
+        ctx.beginPath(); ctx.moveTo(cx - 24, baseY - 102); ctx.lineTo(cx + 24, baseY - 102); ctx.lineTo(cx, baseY - 40); ctx.closePath(); ctx.fill(); inkStroke(2.5);
+        drawSkull(cx, baseY - 124, 28, 0.62);
+        // Tilted indigo beret
+        ctx.save();
+        ctx.translate(cx - 2, baseY - 150);
+        ctx.rotate(-0.18);
+        ctx.fillStyle = "#2d3b8a";
+        ctx.beginPath(); ctx.ellipse(0, 0, 34, 14, 0, 0, Math.PI * 2); ctx.fill(); inkStroke(2.8);
+        ctx.fillStyle = "#d4a24c";
+        ctx.beginPath(); ctx.arc(0, -14, 4, 0, Math.PI * 2); ctx.fill(); inkStroke(1.5);
+        ctx.restore();
+        // Pipe
+        ctx.strokeStyle = "#5c351e"; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(cx + 10, baseY - 100); ctx.lineTo(cx + 34, baseY - 94); ctx.stroke();
+      } else if (c.id === "snow") {
+        drawSkull(cx, baseY - 124, 28, 0.62, { eye: "#61d9ff" });
+        // Knight visor helmet
+        ctx.fillStyle = "#95a3b3";
+        ctx.beginPath(); ctx.arc(cx, baseY - 134, 30, Math.PI, 0); ctx.fill(); inkStroke(3);
+        // Tiny white Snom on shoulder
+        ctx.fillStyle = "#f5fbff";
+        ctx.beginPath(); ctx.ellipse(cx + 30, baseY - 92, 14, 10, 0, 0, Math.PI * 2); ctx.fill(); inkStroke(2);
+      } else if (c.id === "grimrider") {
+        // Dark hood
+        ctx.fillStyle = "#1a1821";
+        ctx.beginPath(); ctx.arc(cx, baseY - 124, 36, Math.PI * 0.85, Math.PI * 2.15); ctx.fill(); inkStroke(3);
+        drawSkull(cx, baseY - 122, 26, 0.58);
+        // Large fluffy sheep
+        ctx.fillStyle = "#fffdf7";
+        ctx.beginPath(); ctx.arc(cx, baseY - 46, 22, 0, Math.PI * 2); ctx.fill(); inkStroke(2.5);
+        ctx.beginPath(); ctx.arc(cx - 18, baseY - 42, 14, 0, Math.PI * 2); ctx.fill(); inkStroke(2);
+        ctx.beginPath(); ctx.arc(cx + 18, baseY - 42, 14, 0, Math.PI * 2); ctx.fill(); inkStroke(2);
+        ctx.fillStyle = "#2b2623";
+        ctx.beginPath(); ctx.ellipse(cx + 22, baseY - 56, 10, 8, 0, 0, Math.PI * 2); ctx.fill(); inkStroke(2);
+      } else if (c.id === "gymrat") {
+        // Sniper rifle on back
+        ctx.strokeStyle = "#3b2413"; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(cx - 38, baseY - 14); ctx.lineTo(cx + 36, baseY - 156); ctx.stroke();
+        // Rat head
+        ctx.fillStyle = "#7d7670";
+        ctx.beginPath(); ctx.arc(cx - 24, baseY - 146, 12, 0, Math.PI * 2); ctx.fill(); inkStroke(2.2);
+        ctx.beginPath(); ctx.arc(cx + 24, baseY - 146, 12, 0, Math.PI * 2); ctx.fill(); inkStroke(2.2);
+        ctx.beginPath(); ctx.arc(cx, baseY - 120, 29, 0, Math.PI * 2); ctx.fill(); inkStroke(3);
+        // Heavy iron dumbbell in mouth
+        ctx.fillStyle = "#262b30";
+        ctx.fillRect(cx - 30, baseY - 108, 60, 6);
+        ctx.fillRect(cx - 34, baseY - 118, 12, 26); inkStroke(2);
+        ctx.fillRect(cx + 22, baseY - 118, 12, 26); inkStroke(2);
+      } else if (c.id === "kiki") {
+        // Finnish flag cape
+        ctx.fillStyle = "#f5f7fa";
+        ctx.fillRect(cx - 44, baseY - 88, 88, 72); inkStroke(2.5);
+        ctx.fillStyle = "#003580";
+        ctx.fillRect(cx - 10, baseY - 88, 18, 72);
+        ctx.fillRect(cx - 44, baseY - 62, 88, 18);
+        drawSkull(cx, baseY - 124, 28, 0.6);
+      } else if (c.id !== "chambo") {
+        // Generic / other VIP skeleton soldiers with Brodie/Stahlhelm
+        drawSkull(cx, baseY - 124, 28, 0.62);
+        ctx.fillStyle = c.id === "gunny" || c.id === "earp" ? "#6b4728" : "#4b5437";
+        ctx.beginPath();
+        ctx.arc(cx, baseY - 134, 31, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill(); inkStroke(3);
+      }
+
+      // Bold Visible Nameplate directly on the counter edge
+      const plateW = Math.min(126, Math.max(82, c.name.length * 8.5 + 18));
+      ctx.fillStyle = c.isVip ? "#140f0c" : "#2c311f";
+      ctx.beginPath();
+      ctx.roundRect(cx - plateW / 2, COUNTER_Y + 2, plateW, 24, 6);
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = c.isVip ? "#d4a24c" : "#8f9678";
+      ctx.stroke();
+
+      ctx.fillStyle = c.isVip ? "#ffd166" : "#f4e6c9";
+      ctx.font = "900 11px Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(c.name, cx, COUNTER_Y + 14.5);
+
+      // Speech bubble order & patience bar (only when waiting at counter)
+      if (!c.happy && c.order) {
+        const bw = c.order.length === 2 ? 104 : 62;
+        const bx = cx - bw / 2;
+        const by = 46;
+        ctx.fillStyle = "#fff8e8";
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, 46, 10);
+        ctx.fill(); inkStroke(2.8);
+
+        ctx.fillStyle = "#140f0c";
+        ctx.font = "900 11px Arial";
+        ctx.textAlign = "center";
+        c.order.forEach((itemKey, idx) => {
+          const ix = c.order.length === 2 ? (idx === 0 ? cx - 24 : cx + 24) : cx;
+          ctx.fillText(ITEMS[itemKey].label.toUpperCase(), ix, by + 23);
+        });
+
+        // Patience bar
+        const pct = Math.max(0, c.patience / c.maxPatience);
+        ctx.fillStyle = "#140f0c";
+        ctx.fillRect(bx + 6, by + 35, bw - 12, 6);
+        ctx.fillStyle = pct > 0.5 ? "#38b000" : (pct > 0.25 ? "#ffb703" : "#d62828");
+        ctx.fillRect(bx + 7, by + 36, (bw - 14) * pct, 4);
+      }
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // MAIN LOOP
+    // =========================================================================
+    let lastTs = 0;
+    function loop(ts) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016);
+      lastTs = ts;
+      timeSec += dt;
+
+      // Dust drift
+      dust.forEach(d => {
+        d.y += d.s * dt;
+        if (d.y > COUNTER_Y) {
+          d.y = 0;
+          d.x = Math.random() * W;
+        }
+      });
+
+      if (running) {
+        if (rushTimer > 0) {
+          rushTimer -= dt;
+          if (rushTimer <= 0) document.getElementById("rush-banner").classList.remove("show");
+        }
+
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) {
+          spawnCustomer();
+          spawnTimer = Math.max(1.2, 3.2 - shift * 0.22 - (rushTimer > 0 ? 0.8 : 0));
+        }
+
+        customers.forEach((c, i) => {
+          if (!c) return;
+          if (Math.abs(c.x - c.targetX) > 2) {
+            c.x += (c.targetX - c.x) * Math.min(1, dt * 8);
+          } else {
+            c.x = c.targetX;
+            c.arrived = true;
+            c.patience -= dt;
+            if (c.patience <= 0) {
+              strikes++;
+              AudioFX.buzzer();
+              addPop(c.x, 180, "STRIKE!", "#ff3b30");
+              walkers.push({ ...c, vx: c.slot === 0 ? -190 : 190, happy: false });
+              customers[i] = null;
+              updateHUD();
+              if (strikes >= 3) endGame();
+            }
+          }
+        });
+      }
+
+      // Walk-off animations
+      for (let i = walkers.length - 1; i >= 0; i--) {
+        walkers[i].x += walkers[i].vx * dt;
+        if (walkers[i].x < -120 || walkers[i].x > W + 120) walkers.splice(i, 1);
+      }
+
+      // Floating comic pops
+      for (let i = pops.length - 1; i >= 0; i--) {
+        pops[i].y -= 42 * dt;
+        pops[i].life -= dt * 1.1;
+        if (pops[i].life <= 0) pops.splice(i, 1);
+      }
+
+      // Render
+      ctx.clearRect(0, 0, W, H);
+      drawBackground();
+      customers.forEach(c => { if (c) drawCharacter(c); });
+      walkers.forEach(w => drawCharacter(w));
+      drawCounter();
+
+      // Re-draw nameplates cleanly on top of counter lip
+      customers.forEach(c => {
+        if (!c) return;
+        const plateW = Math.min(126, Math.max(82, c.name.length * 8.5 + 18));
+        ctx.fillStyle = c.isVip ? "#140f0c" : "#2c311f";
+        ctx.beginPath();
+        ctx.roundRect(c.x - plateW / 2, COUNTER_Y + 4, plateW, 24, 6);
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = c.isVip ? "#d4a24c" : "#8f9678";
+        ctx.stroke();
+        ctx.fillStyle = c.isVip ? "#ffd166" : "#f4e6c9";
+        ctx.font = "900 11px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(c.name, c.x, COUNTER_Y + 16.5);
+      });
+
+      // Comic pops
+      pops.forEach(p => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.font = "900 22px Impact, Arial Black, sans-serif";
+        ctx.textAlign = "center";
+        ctx.strokeStyle = "#140f0c";
+        ctx.lineWidth = 5;
+        ctx.strokeText(p.text, p.x, p.y);
+        ctx.fillStyle = p.color;
+        ctx.fillText(p.text, p.x, p.y);
+        ctx.restore();
+      });
+
+      requestAnimationFrame(loop);
+    }
+
+    // Wire up UI buttons
+    document.getElementById("start-btn").addEventListener("click", startGame);
+    document.getElementById("retry-btn").addEventListener("click", startGame);
+    document.getElementById("clear-tray-btn").addEventListener("click", clearTray);
+    document.getElementById("lb-open-btn").addEventListener("click", openLeaderboardModal);
+    document.getElementById("start-lb-btn").addEventListener("click", openLeaderboardModal);
+    document.getElementById("lb-close-btn").addEventListener("click", () => {
+      document.getElementById("lb-overlay").classList.add("hidden");
+    });
+    document.getElementById("mute-btn").addEventListener("click", () => {
+      AudioFX.init();
+      const m = AudioFX.toggleMute();
+      document.getElementById("mute-btn").textContent = m ? "🔇" : "🔊";
+    });
+    document.getElementById("submit-score-btn").addEventListener("click", async () => {
+      const btn = document.getElementById("submit-score-btn");
+      const status = document.getElementById("lb-status");
+      const name = document.getElementById("callsign-input").value;
+      btn.disabled = true;
+      status.textContent = "Posting to live leaderboard...";
+      try {
+        await submitLeaderboardScore(name, score, shift);
+        status.textContent = "Score posted to Skully's Arcade!";
+        setTimeout(() => openLeaderboardModal(), 600);
+      } catch {
+        status.textContent = "Saved locally (offline fallback).";
+        btn.disabled = false;
+      }
+    });
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
