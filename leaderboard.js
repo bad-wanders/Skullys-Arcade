@@ -4,7 +4,8 @@ const SkullyLeaderboard = (() => {
   const GAME_NODES = {
     revenge: "revenge",
     defense: "defense",
-    pinball: "pinball",
+    pinball: "skullys_pinball",
+    skullys_pinball: "skullys_pinball",
     trench: "trench_escape",
     trench_escape: "trench_escape"
   };
