@@ -629,7 +629,7 @@
 
           const name = document.createElement("span");
           name.className = "lb-name";
-          name.textContent = entry.name;
+name.textContent = entry.name || entry.callsign || "SOLDIER";
 
           const score = document.createElement("span");
           score.className = "lb-score";
