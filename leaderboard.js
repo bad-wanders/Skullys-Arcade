@@ -7,7 +7,10 @@ const SkullyLeaderboard = (() => {
     pinball: "skullys_pinball",
     skullys_pinball: "skullys_pinball",
     trench: "trench_escape",
-    trench_escape: "trench_escape"
+    trench_escape: "trench_escape",
+    mess: "mess_hall",
+    mess_hall: "mess_hall",
+    "mess-hall": "mess_hall"
   };
 
   function resolveNode(game) {
