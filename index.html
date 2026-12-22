@@ -24,6 +24,8 @@
       --steel-dark: #334155;
       --trench: #b45309;
       --trench-dark: #78350f;
+      --brass: #c89b3c;
+      --brass-dark: #7c5816;
     }
 
     * {
@@ -174,6 +176,10 @@
       background: linear-gradient(135deg, var(--trench), var(--trench-dark));
     }
 
+    .icon-mess {
+      background: linear-gradient(135deg, var(--brass), var(--brass-dark));
+    }
+
     .game-icon svg {
       width: 30px;
       height: 30px;
@@ -184,7 +190,8 @@
       stroke-linejoin: round;
     }
 
-    .icon-pinball svg {
+    .icon-pinball svg,
+    .icon-mess svg {
       stroke: var(--ink);
     }
 
@@ -266,6 +273,11 @@
       text-shadow: 1px 1px 0 var(--ink);
     }
 
+    .play-btn.btn-mess {
+      background: linear-gradient(180deg, #e0af52, #9a6b1d);
+      color: var(--ink);
+    }
+
     /* Leaderboard Card */
     .leaderboard-card {
       background: var(--panel);
@@ -315,7 +327,7 @@
 
     .lb-tabs {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(3, 1fr);
       gap: 8px;
     }
 
@@ -353,6 +365,12 @@
       background: var(--trench);
       color: var(--paper);
       text-shadow: 1px 1px 0 var(--ink);
+    }
+
+    .lb-tab.active[data-game="mess_hall"] {
+      background: var(--brass);
+      color: var(--ink);
+      text-shadow: none;
     }
 
     .lb-list {
@@ -569,6 +587,26 @@
         </div>
         <a href="trench_escape/" class="play-btn btn-trench">Deploy &rarr;</a>
       </article>
+
+      <!-- Game 5: The Mess Hall -->
+      <article class="game-card">
+        <div class="card-top">
+          <div class="game-icon icon-mess" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M4 11h16" />
+              <path d="M6 11v7a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-7" />
+              <path d="M18 13h2a2 2 0 0 1 0 4h-2" />
+              <path d="M7 7h10" />
+            </svg>
+          </div>
+          <div class="card-info">
+            <span class="tag">Time Management</span>
+            <h2 class="game-title">The Mess Hall</h2>
+            <p class="game-desc">Serve rations, pints, and VIPs in the bunker canteen before rush hour hits.</p>
+          </div>
+        </div>
+        <a href="mess-hall/" class="play-btn btn-mess">Deploy &rarr;</a>
+      </article>
     </section>
 
     <!-- Global Leaderboard -->
@@ -583,6 +621,7 @@
         <button type="button" class="lb-tab" data-game="defense">Defense</button>
         <button type="button" class="lb-tab" data-game="pinball">Pinball</button>
         <button type="button" class="lb-tab" data-game="trench">Trench</button>
+        <button type="button" class="lb-tab" data-game="mess_hall">Mess Hall</button>
       </div>
 
       <ol class="lb-list" id="lbList">
@@ -629,7 +668,7 @@
 
           const name = document.createElement("span");
           name.className = "lb-name";
-name.textContent = entry.name || entry.callsign || "SOLDIER";
+          name.textContent = entry.name || entry.callsign || "SOLDIER";
 
           const score = document.createElement("span");
           score.className = "lb-score";
