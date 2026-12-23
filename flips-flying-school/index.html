@@ -978,5 +978,196 @@
       requestAnimationFrame(loop);
     })();
   </script>
+  <style>
+  #callsignModal {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 12, 10, 0.78);
+    z-index: 60;
+    padding: 16px;
+  }
+  #callsignModal.open { display: flex; }
+  #callsignModal .cs-card {
+    width: min(92vw, 360px);
+    background: rgba(24, 28, 22, 0.98);
+    border: 3px solid #9aa37d;
+    box-shadow: 0 10px 0 rgba(0, 0, 0, 0.7);
+    padding: 22px 20px;
+    text-align: center;
+    font-family: "Courier New", Courier, monospace;
+    color: #f3ecd8;
+  }
+  #callsignModal .cs-eyebrow {
+    font-size: 11px;
+    letter-spacing: 2.5px;
+    color: #d6a947;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  #callsignModal .cs-title {
+    font-size: 22px;
+    font-weight: 900;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  #callsignModal .cs-input {
+    width: 100%;
+    padding: 11px 12px;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    background: #10130f;
+    color: #f7e6a8;
+    border: 2px solid #8a9470;
+    margin-bottom: 12px;
+    text-align: center;
+  }
+  #callsignModal .cs-status {
+    min-height: 18px;
+    font-size: 12px;
+    color: #c7c4b4;
+    margin-bottom: 12px;
+  }
+  #callsignModal .cs-row { display: flex; gap: 10px; }
+  #callsignModal .cs-btn {
+    flex: 1;
+    padding: 11px 12px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    border: 2px solid #2b2f24;
+    box-shadow: 0 3px 0 #0d0f0b;
+  }
+  #callsignSubmitBtn { background: #b5892b; border-color: #e6c66e; color: #17140d; }
+  #callsignSkipBtn { background: #3a4232; border-color: #828c6b; color: #f3ecd8; }
+</style>
+
+<div id="callsignModal" aria-modal="true" role="dialog">
+  <div class="cs-card">
+    <div class="cs-eyebrow">HQ Leaderboard</div>
+    <div class="cs-title">Log Score: <span id="callsignScoreVal">0</span></div>
+    <input id="callsignInput" class="cs-input" type="text" maxlength="14" placeholder="ENTER CALLSIGN" autocomplete="nickname" />
+    <div id="callsignStatus" class="cs-status"></div>
+    <div class="cs-row">
+      <button id="callsignSubmitBtn" class="cs-btn" type="button">SUBMIT</button>
+      <button id="callsignSkipBtn" class="cs-btn" type="button">SKIP</button>
+    </div>
+  </div>
+</div>
+
+<script src="../leaderboard.js"></script>
+<script>
+  (() => {
+    const CALLSIGN_KEY = "skully_callsign";
+    const GAME_KEY = "flips_flying_school";
+
+    const modal = document.getElementById("callsignModal");
+    const scoreEl = document.getElementById("callsignScoreVal");
+    const inputEl = document.getElementById("callsignInput");
+    const statusEl = document.getElementById("callsignStatus");
+    const submitBtn = document.getElementById("callsignSubmitBtn");
+    const skipBtn = document.getElementById("callsignSkipBtn");
+
+    let pendingScore = 0;
+    let submittedForRun = false;
+
+    function getSavedCallsign() {
+      try {
+        return (localStorage.getItem(CALLSIGN_KEY) || "").trim().slice(0, 14);
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function saveCallsign(name) {
+      try {
+        localStorage.setItem(CALLSIGN_KEY, name);
+      } catch (e) {}
+    }
+
+    function closeModal() {
+      modal.classList.remove("open");
+      submitBtn.disabled = false;
+      skipBtn.disabled = false;
+    }
+
+    window.onMainMenu = () => {
+      window.location.href = "../";
+    };
+
+    window.onLeaderboard = () => {
+      window.location.href = "../#leaderboard-flips";
+    };
+
+    window.onGameOver = (score) => {
+      const numeric = Math.floor(Number(score) || 0);
+      if (numeric <= 0 || submittedForRun) return;
+      pendingScore = numeric;
+      scoreEl.textContent = numeric.toLocaleString();
+      inputEl.value = getSavedCallsign() || "SOLDIER";
+      statusEl.textContent = "";
+      submitBtn.disabled = false;
+      skipBtn.disabled = false;
+      modal.classList.add("open");
+      setTimeout(() => inputEl.focus(), 40);
+    };
+
+    // Reset guard when Play / Retry is clicked
+    document.getElementById("playBtn")?.addEventListener("click", () => { submittedForRun = false; });
+    document.getElementById("retryBtn")?.addEventListener("click", () => { submittedForRun = false; });
+
+    submitBtn.addEventListener("click", async () => {
+      const callsign = (inputEl.value || "SOLDIER").trim().toUpperCase().slice(0, 14) || "SOLDIER";
+      saveCallsign(callsign);
+
+      if (!window.SkullyLeaderboard || typeof SkullyLeaderboard.submitScore !== "function") {
+        statusEl.textContent = "Leaderboard script not loaded.";
+        return;
+      }
+
+      submitBtn.disabled = true;
+      skipBtn.disabled = true;
+      statusEl.textContent = "Transmitting to HQ...";
+
+      try {
+        const ok = await SkullyLeaderboard.submitScore(GAME_KEY, callsign, pendingScore);
+        if (ok) {
+          submittedForRun = true;
+          statusEl.textContent = "Score logged!";
+          setTimeout(closeModal, 450);
+        } else {
+          statusEl.textContent = "HQ rejected score. Try again.";
+          submitBtn.disabled = false;
+          skipBtn.disabled = false;
+        }
+      } catch (e) {
+        statusEl.textContent = "Connection error. Try again.";
+        submitBtn.disabled = false;
+        skipBtn.disabled = false;
+      }
+    });
+
+    skipBtn.addEventListener("click", () => {
+      submittedForRun = true;
+      closeModal();
+    });
+
+    inputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        submitBtn.click();
+      }
+    });
+  })();
+</script>
 </body>
 </html>
