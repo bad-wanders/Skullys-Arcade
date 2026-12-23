@@ -1,38 +1,70 @@
-<script src="../leaderboard.js"></script>
-<script>
-  window.onMainMenu = () => {
-    window.location.href = "../";
+(() => {
+  const DB_URL = "https://skullys-arcade-default-rtdb.europe-west1.firebasedatabase.app";
+
+  const GAME_NODES = {
+    revenge: "revenge",
+    defense: "defense",
+    pinball: "pinball",
+    trench: "trench",
+    mess_hall: "mess_hall",
+    flips_flying_school: "flips_flying_school"
   };
 
-  window.onLeaderboard = () => {
-    window.location.href = "../#leaderboard-flips";
-  };
+  function resolveNode(game) {
+    return GAME_NODES[game] || String(game || "revenge").replace(/[^a-zA-Z0-9_-]/g, "_");
+  }
 
-  window.onGameOver = async (score) => {
+  function cleanName(name) {
+    const cleaned = String(name || "SOLDIER")
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9 _.-]/g, "")
+      .slice(0, 14);
+    return cleaned || "SOLDIER";
+  }
+
+  async function submitScore(game, callsign, score) {
     const numeric = Math.floor(Number(score) || 0);
-    if (numeric <= 0) return;
+    if (numeric <= 0) return false;
 
-    if (!window.SkullyLeaderboard?.submitScore) {
-      alert("Leaderboard script not loaded yet.");
-      return;
-    }
+    const node = resolveNode(game);
+    const name = cleanName(callsign);
+    const payload = {
+      name,
+      callsign: name,
+      score: numeric,
+      updatedAt: Date.now()
+    };
 
-    let callsign = "SOLDIER";
-    try {
-      const saved = (localStorage.getItem("skully_callsign") || "").trim();
-      const entered = window.prompt(
-        "Enter callsign for the leaderboard (max 14 chars):",
-        saved || "SOLDIER"
-      );
-      if (entered === null) return;
-      callsign = (entered.trim() || saved || "SOLDIER").toUpperCase().slice(0, 14);
-      localStorage.setItem("skully_callsign", callsign);
-    } catch (e) {}
+    const res = await fetch(`${DB_URL}/leaderboards/${node}.json`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
 
-    try {
-      await window.SkullyLeaderboard.submitScore("flips_flying_school", callsign, numeric);
-    } catch (e) {
-      alert("Failed to submit score to HQ.");
-    }
+    return res.ok;
+  }
+
+  async function getTopScores(game, limit = 10) {
+    const node = resolveNode(game);
+    const res = await fetch(`${DB_URL}/leaderboards/${node}.json`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const data = await res.json();
+    if (!data || typeof data !== "object") return [];
+
+    return Object.values(data)
+      .filter((entry) => entry && Number.isFinite(Number(entry.score)))
+      .map((entry) => ({
+        name: cleanName(entry.name || entry.callsign),
+        score: Math.floor(Number(entry.score))
+      }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, limit);
+  }
+
+  window.SkullyLeaderboard = {
+    submitScore,
+    getTopScores
   };
-</script>
+})();
