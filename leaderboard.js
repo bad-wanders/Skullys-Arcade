@@ -5,7 +5,7 @@
     revenge: "revenge",
     defense: "defense",
     pinball: "pinball",
-    trench: "trench",
+    trench: "trench_escape",
     mess_hall: "mess_hall",
     flips_flying_school: "flips_flying_school"
   };
