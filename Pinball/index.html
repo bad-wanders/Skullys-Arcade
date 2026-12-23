@@ -1219,21 +1219,16 @@
       btnR.addEventListener('pointerleave', function () { flippers.R.pressed = false; });
     }
     if (btnLaunch) btnLaunch.addEventListener('pointerdown', function (e) { e.preventDefault(); audio.init(); fireBottomCannon(); });
-
-    window.addEventListener('keydown', function (e) {
-      var k = e.key.toLowerCase();
-      if (currentScreen === 'title' && (k === 'enter' || k === ' ')) { e.preventDefault(); startNewGame(); return; }
-      if (k === 'a' || k === 'arrowleft') { if (!flippers.L.pressed) audio.flip(); flippers.L.pressed = true; }
-      if (k === 'd' || k === 'arrowright') { if (!flippers.R.pressed) audio.flip(); flippers.R.pressed = true; }
-      if (k === ' ' || k === 'enter') { e.preventDefault(); audio.init(); fireBottomCannon(); }
-      if (k === 'p' || k === 'escape') { if (currentScreen === 'playing') showScreen('paused'); else if (currentScreen === 'paused') showScreen('playing'); }
-      if (k === 'm') { audio.setBGM(!audio.bgmOn); var b = document.getElementById('bgm-btn'); if (b) b.classList.toggle('on', audio.bgmOn); }
-    });
-    window.addEventListener('keyup', function (e) {
-      var k = e.key.toLowerCase();
-      if (k === 'a' || k === 'arrowleft') flippers.L.pressed = false;
-      if (k === 'd' || k === 'arrowright') flippers.R.pressed = false;
-    });
+      window.addEventListener('keydown', function (e) {
+   if (typeof e.key !== 'string') return;
+  var k = e.key.toLowerCase();
+  if (currentScreen === 'title' && (k === 'enter' || k === ' ')) { e.preventDefault(); startNewGame(); return; }
+  if (k === 'a' || k === 'arrowleft') { if (!flippers.L.pressed) audio.flip(); flippers.L.pressed = true; }
+  if (k === 'd' || k === 'arrowright') { if (!flippers.R.pressed) audio.flip(); flippers.R.pressed = true; }
+  if (k === ' ' || k === 'enter') { e.preventDefault(); audio.init(); fireBottomCannon(); }
+  if (k === 'p' || k === 'escape') { if (currentScreen === 'playing') showScreen('paused'); else if (currentScreen === 'paused') showScreen('playing'); }
+  if (k === 'm') { audio.setBGM(!audio.bgmOn); var b = document.getElementById('bgm-btn'); if (b) b.classList.toggle('on', audio.bgmOn); }
+           });
 
     requestAnimationFrame(loop);
   });
