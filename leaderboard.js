@@ -1,50 +1,30 @@
-const SkullyLeaderboard = (() => {
-  const DB_URL = "https://skullys-arcade-default-rtdb.europe-west1.firebasedatabase.app";
-
-  const GAME_NODES = {
-    revenge: "revenge",
-    defense: "defense",
-    pinball: "skullys_pinball",
-    skullys_pinball: "skullys_pinball",
-    trench: "trench_escape",
-    trench_escape: "trench_escape",
-    mess: "mess_hall",
-    mess_hall: "mess_hall",
-    "mess-hall": "mess_hall"
+<script src="../leaderboard.js"></script>
+<script>
+  window.onMainMenu = () => {
+    window.location.href = "../";
   };
 
-  function resolveNode(game) {
-    return GAME_NODES[game] || game;
-  }
+  window.onLeaderboard = () => {
+    window.location.href = "../#leaderboard-flips";
+  };
 
-  async function submitScore(game, rawName, score) {
-    const name = (rawName || "SOLDIER").trim().toUpperCase().slice(0, 14);
-    const numScore = Math.floor(Number(score)) || 0;
-    if (numScore <= 0) return false;
+  window.onGameOver = async (score) => {
+    if (!score || score <= 0) return;
 
-    const entry = { name, score: numScore, date: Date.now() };
-    const node = resolveNode(game);
+    let callsign = "";
+    try {
+      callsign = (localStorage.getItem("skully_callsign") || "").trim();
+      if (!callsign) {
+        const entered = window.prompt("Enter callsign for the leaderboard (max 14 chars):", "SOLDIER");
+        callsign = (entered || "SOLDIER").trim().slice(0, 14);
+        if (callsign) localStorage.setItem("skully_callsign", callsign);
+      }
+    } catch (e) {
+      callsign = "SOLDIER";
+    }
 
-    const res = await fetch(`${DB_URL}/leaderboard/${node}.json`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(entry)
-    });
-    return res.ok;
-  }
-
-  async function getTopScores(game, limit = 10) {
-    const node = resolveNode(game);
-    const res = await fetch(`${DB_URL}/leaderboard/${node}.json`);
-    if (!res.ok) return [];
-    const data = await res.json();
-    if (!data) return [];
-
-    return Object.values(data)
-      .filter(item => item && typeof item.score === "number")
-      .sort((a, b) => b.score - a.score)
-      .slice(0, limit);
-  }
-
-  return { submitScore, getTopScores };
-})();
+    if (window.SkullyLeaderboard?.submitScore) {
+      await SkullyLeaderboard.submitScore("flips_flying_school", callsign || "SOLDIER", score);
+    }
+  };
+</script>
