@@ -201,7 +201,7 @@
                 <button id="openLeaderboardBtn" type="button" class="flex-1 bg-black/65 hover:bg-amber-950/60 border border-amber-500/45 rounded-lg py-2 px-2 text-[11px] font-bold text-amber-200 tracking-wider uppercase cursor-pointer transition-colors">
                     LEADERBOARD
                 </button>
-                <a href="./index.html" class="bg-black/65 hover:bg-amber-950/60 border border-amber-500/30 rounded-lg py-2 px-3 text-[11px] font-bold text-amber-300/90 tracking-wider uppercase transition-colors whitespace-nowrap">
+                <a href="../index.html" class="bg-black/65 hover:bg-amber-950/60 border border-amber-500/30 rounded-lg py-2 px-3 text-[11px] font-bold text-amber-300/90 tracking-wider uppercase transition-colors whitespace-nowrap">
                     ← Back to Arcade
                 </a>
             </div>
@@ -327,12 +327,13 @@
             // =========================================================
             // GLOBAL LEADERBOARD CONFIG (FIREBASE REALTIME DATABASE)
             // =========================================================
-const LEADERBOARD_CONFIG = {
-  rtdbUrl: 'https://skullys-arcade-default-rtdb.europe-west1.firebasedatabase.app',
-  node: 'leaderboard/trench_escape',
-  localKey: 'skully_trench_escape_scores_v1',
-  callsignKey: 'skully_arcade_callsign'
-};
+            const LEADERBOARD_CONFIG = {
+                rtdbUrl: 'https://skullys-arcade-default-rtdb.europe-west1.firebasedatabase.app',
+                node: 'leaderboard/trench',
+                topLimit: 10,
+                localKey: 'skully_trench_escape_scores_v1',
+                callsignKey: 'skully_arcade_callsign'
+            };
 
             const CALLSIGN_STORAGE_KEY = 'skully_trench_callsign';
             const LOCAL_SCORES_KEY = 'skully_trench_local_scores';
@@ -505,8 +506,9 @@ const LEADERBOARD_CONFIG = {
                 return base + '/' + LEADERBOARD_CONFIG.node + '.json';
             }
             async function fetchTopScores() {
+                const limit = LEADERBOARD_CONFIG.topLimit || 10;
                 const endpoint = getRtdbEndpoint();
-                if (!endpoint) return { entries: getLocalScores().slice(0, LEADERBOARD_CONFIG.topLimit), offline: true };
+                if (!endpoint) return { entries: getLocalScores().slice(0, limit), offline: true };
                 try {
                     const res = await fetch(endpoint, { method: 'GET', cache: 'no-store' });
                     if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -518,7 +520,7 @@ const LEADERBOARD_CONFIG = {
                             if (item && typeof item === 'object' && typeof item.score === 'number') {
                                 list.push({
                                     id: key,
-                                    callsign: sanitizeCallsign(item.callsign || 'SKULLY') || 'SKULLY',
+                                    callsign: sanitizeCallsign(item.callsign || item.name || 'SKULLY') || 'SKULLY',
                                     distance: Math.floor(item.distance || 0),
                                     score: Math.floor(item.score || 0),
                                     tags: Math.floor(item.tags || 0),
@@ -528,10 +530,10 @@ const LEADERBOARD_CONFIG = {
                         });
                     }
                     list.sort(function (a, b) { return b.score !== a.score ? b.score - a.score : b.distance - a.distance; });
-                    return { entries: list.slice(0, LEADERBOARD_CONFIG.topLimit), offline: false };
+                    return { entries: list.slice(0, limit), offline: false };
                 } catch (e) {
                     const fallback = getLocalScores().sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
-                    return { entries: fallback.slice(0, LEADERBOARD_CONFIG.topLimit), offline: true };
+                    return { entries: fallback.slice(0, limit), offline: true };
                 }
             }
             function renderLeaderboardRows(tbodyEl, entries, highlightId, rankBadgeEl) {
@@ -577,7 +579,7 @@ const LEADERBOARD_CONFIG = {
                 if (lbStatus) { lbStatus.textContent = 'Syncing...'; lbStatus.className = 'text-[10px] text-amber-200/80 font-bold'; }
                 if (submitScoreBtn) submitScoreBtn.disabled = true;
 
-                const entry = { callsign: callsign, distance: Math.floor(lastRunStats.distance), score: Math.floor(lastRunStats.score), tags: Math.floor(lastRunStats.tags), sector: Math.max(1, Math.floor(lastRunStats.sector)), timestamp: Date.now() };
+                const entry = { callsign: callsign, name: callsign, distance: Math.floor(lastRunStats.distance), score: Math.floor(lastRunStats.score), tags: Math.floor(lastRunStats.tags), sector: Math.max(1, Math.floor(lastRunStats.sector)), timestamp: Date.now() };
                 const endpoint = getRtdbEndpoint();
                 let offline = false;
                 try {
@@ -944,7 +946,6 @@ const LEADERBOARD_CONFIG = {
                 const matHeadlight = new THREE.MeshBasicMaterial({ color: 0xffee88 });
                 const matJerry = new THREE.MeshStandardMaterial({ color: 0x8a2c22, roughness: 0.6 });
 
-                // Lower tub chassis with open cockpit side cutouts
                 const floorPan = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.22, 3.65), matJeepDark);
                 floorPan.position.set(0, 0.54, 0); jeepGroup.add(floorPan);
                 const rearBody = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.62, 1.15), matJeep);
@@ -956,17 +957,14 @@ const LEADERBOARD_CONFIG = {
                 lowCutL.position.set(-0.82, 0.72, 0.08); jeepGroup.add(lowCutL);
                 const lowCutR = lowCutL.clone(); lowCutR.position.x = 0.82; jeepGroup.add(lowCutR);
 
-                // Wheel arches / fenders
                 const archGeo = new THREE.BoxGeometry(0.42, 0.14, 1.12);
                 [[-0.98, 0.96, -1.15], [0.98, 0.96, -1.15], [-0.98, 0.96, 1.15], [0.98, 0.96, 1.15]].forEach(function (pos) {
                     const arch = new THREE.Mesh(archGeo, matJeep); arch.position.set(pos[0], pos[1], pos[2]); jeepGroup.add(arch);
                 });
 
-                // Front bumper
                 const bumper = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.22, 0.24), matJeepDark);
                 bumper.position.set(0, 0.62, -1.92); jeepGroup.add(bumper);
 
-                // Raised hood + vertical-slat radiator grille + glowing headlights
                 const hood = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.44, 1.44), matJeep);
                 hood.position.set(0, 1.18, -1.08); jeepGroup.add(hood);
                 const grillePlate = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.56, 0.12), matJeep);
@@ -982,7 +980,6 @@ const LEADERBOARD_CONFIG = {
                     hl.rotation.x = Math.PI / 2; hl.position.set(hx, 1.02, -1.86); jeepGroup.add(hl);
                 });
 
-                // Angled fold-down windshield frame with translucent glass
                 const wsGroup = new THREE.Group();
                 wsGroup.position.set(0, 1.32, -0.34); wsGroup.rotation.x = -0.26;
                 const wsTop = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.1, 0.1), matJeepDark); wsTop.position.y = 0.62; wsGroup.add(wsTop);
@@ -993,7 +990,6 @@ const LEADERBOARD_CONFIG = {
                 const wsGlass = new THREE.Mesh(new THREE.PlaneGeometry(1.56, 0.5), matGlass); wsGlass.position.set(0, 0.34, 0); wsGroup.add(wsGlass);
                 jeepGroup.add(wsGroup);
 
-                // Open cockpit seats & steering wheel
                 const seatMat = new THREE.MeshLambertMaterial({ color: 0x5c4a32 });
                 [-0.42, 0.42].forEach(function (sx) {
                     const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.16, 0.56), seatMat); cushion.position.set(sx, 0.72, 0.12); jeepGroup.add(cushion);
@@ -1006,7 +1002,6 @@ const LEADERBOARD_CONFIG = {
                 const steerWheel = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.03, 6, 12), matTire);
                 steerWheel.position.set(-0.42, 1.32, 0.04); steerWheel.rotation.x = 0.6; jeepGroup.add(steerWheel);
 
-                // Rear spare tire & red/olive jerry can
                 const spare = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.28, 12), matTire);
                 spare.rotation.x = Math.PI / 2; spare.position.set(-0.34, 1.02, 1.94); jeepGroup.add(spare);
                 const spareRim = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.3, 8), matRim);
@@ -1014,7 +1009,6 @@ const LEADERBOARD_CONFIG = {
                 const jerry = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.56, 0.24), matJerry);
                 jerry.position.set(0.46, 1.02, 1.92); jeepGroup.add(jerry);
 
-                // 4 thick treaded wheels that spin as you drive
                 const wGeo = new THREE.CylinderGeometry(0.48, 0.48, 0.38, 14);
                 const rGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.4, 8);
                 for (const wx of [-1.02, 1.02]) for (const wz of [-1.15, 1.15]) {
@@ -1039,30 +1033,25 @@ const LEADERBOARD_CONFIG = {
                     const re = new THREE.MeshBasicMaterial({ color: 0xff2211 });
                     const matBrow = new THREE.MeshBasicMaterial({ color: 0x1a120d });
                     const matMouth = new THREE.MeshBasicMaterial({ color: 0x2b0808 });
-                    // Offset face features slightly forward of the head box and keep helmet lifted/back so nothing clips
                     const faceZ = -0.255;
                     const e1 = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.075, 0.05), re); e1.position.set(-0.115, 0.75, faceZ); torso.add(e1);
                     const e2 = e1.clone(); e2.position.x = 0.115; torso.add(e2);
-                    // Thick angled furrowed eyebrows clearly above the eyes
                     const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.06, 0.06), matBrow);
                     b1.position.set(-0.115, 0.835, faceZ - 0.01); b1.rotation.z = -0.38; torso.add(b1);
                     const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.06, 0.06), matBrow);
                     b2.position.set(0.115, 0.835, faceZ - 0.01); b2.rotation.z = 0.38; torso.add(b2);
-                    // Shouting grimace mouth with teeth
                     const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.05), matMouth);
                     mouth.position.set(0, 0.60, faceZ); torso.add(mouth);
                     const teeth = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.035, 0.06), matBone);
                     teeth.position.set(0, 0.635, faceZ - 0.005); torso.add(teeth);
                 }
                 const helm = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.58), matStahlhelm);
-                // Lift and shift Stahlhelm slightly back (+Z in soldier local space) so the brow and eyes are completely unobstructed
                 helm.position.set(0, 0.90, withRedEyes ? 0.09 : 0.02);
                 helm.rotation.x = withRedEyes ? -0.18 : -0.05;
                 torso.add(helm);
                 const armGeo = new THREE.BoxGeometry(0.22, 0.72, 0.22);
                 const lArm = new THREE.Group(); lArm.position.set(-0.5, 0.3, 0); const la = new THREE.Mesh(armGeo, matFeldgrau); la.position.y = -0.28; lArm.add(la); torso.add(lArm);
                 const rArm = new THREE.Group(); rArm.position.set(0.5, 0.3, 0); const ra = new THREE.Mesh(armGeo, matFeldgrau); ra.position.y = -0.28; rArm.add(ra);
-                // Route rifle/bayonet low and outboard from the right shoulder so it never crosses in front of the face
                 const rifleStock = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.14, 0.65), matWoodDark);
                 rifleStock.position.set(0.14, -0.32, 0.05); rifleStock.rotation.x = 0.25; rArm.add(rifleStock);
                 const bayonet = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 1.45), matMetal);
@@ -1112,7 +1101,6 @@ const LEADERBOARD_CONFIG = {
                 const inner = new THREE.Mesh(new THREE.CircleGeometry(1.08, 24), new THREE.MeshBasicMaterial({ color: 0xff4411, side: THREE.DoubleSide, transparent: true, opacity: 0.62 }));
                 inner.rotation.x = -Math.PI / 2; group.add(inner);
 
-                // Falling metallic artillery/mortar shell with glowing orange tail trail
                 const startY = 26;
                 const shellGroup = new THREE.Group();
                 shellGroup.position.set(0, startY, 0);
@@ -1157,7 +1145,6 @@ const LEADERBOARD_CONFIG = {
             function spawnBgEvent() {
                 const side = Math.random() > 0.5 ? 1 : -1;
                 if (currentBiomeIdx === 0) {
-                    // Overhead trench silhouette tank rolling along the top edge
                     const tank = buildBgTank();
                     const y = 4.65;
                     const z = -26 - Math.random() * 20;
@@ -1166,7 +1153,6 @@ const LEADERBOARD_CONFIG = {
                     scene.add(tank);
                     bgEvents.push({ mesh: tank, vx: side * 8.5, type: 'tank', phase: 0 });
                 } else if (currentBiomeIdx === 1) {
-                    // Mid-distance crossing armored tank in No Man's Land
                     const tank = buildBgTank();
                     const z = -34 - Math.random() * 18;
                     tank.position.set(side * -22, 0, z);
@@ -1174,7 +1160,6 @@ const LEADERBOARD_CONFIG = {
                     scene.add(tank);
                     bgEvents.push({ mesh: tank, vx: side * 11, type: 'tank', phase: 0 });
                 } else if (currentBiomeIdx === 3) {
-                    // Articulated human-proportioned soldier sprinting across street
                     const s = buildGermanSoldier(false);
                     const z = -28 - Math.random() * 16;
                     s.group.position.set(side * -9, 0, z);
@@ -1279,7 +1264,6 @@ const LEADERBOARD_CONFIG = {
                     const beam = new THREE.Mesh(new THREE.BoxGeometry(reach, 0.45, 0.65), matWoodDark);
                     beam.position.set((side * 6.2 - lx) * 0.5, 1.95, 0); g.add(beam);
                 } else if (type === 'SLIDE') {
-                    // Overhead timber trench cross-beam anchored between side posts with hanging warning slats & barbed wire
                     const postGeo = new THREE.BoxGeometry(0.22, 3.2, 0.22);
                     const pL = new THREE.Mesh(postGeo, matWoodDark); pL.position.set(-1.18, 1.6, 0); g.add(pL);
                     const pR = new THREE.Mesh(postGeo, matWoodDark); pR.position.set(1.18, 1.6, 0); g.add(pR);
@@ -1301,7 +1285,6 @@ const LEADERBOARD_CONFIG = {
                     const r1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.85, 0), matBrick); r1.position.set(0, 0.52, 0); g.add(r1);
                     const r2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55, 0), matCharred); r2.position.set(-0.55, 0.34, 0.25); g.add(r2);
                 } else if (type === 'JUMP') {
-                    // Stacked sandbag barricade row topped with wooden X-pickets and coiled concertina barbed wire
                     const bagGeo = new THREE.BoxGeometry(0.76, 0.34, 0.56);
                     for (let bx = -0.78; bx <= 0.78; bx += 0.78) {
                         const b1 = new THREE.Mesh(bagGeo, matSandbag); b1.position.set(bx, 0.17, 0); g.add(b1);
@@ -1320,7 +1303,6 @@ const LEADERBOARD_CONFIG = {
                         coil.position.set(wx, 0.84, 0.06); coil.rotation.y = Math.PI / 2; g.add(coil);
                     }
                 } else {
-                    // Detailed wooden supply/ammo crate with lid, side handles & metal corner straps
                     const c1 = new THREE.Mesh(new THREE.BoxGeometry(1.95, 1.25, 1.28), matCrate); c1.position.y = 0.625; g.add(c1);
                     const lid = new THREE.Mesh(new THREE.BoxGeometry(2.06, 0.18, 1.38), matWoodDark); lid.position.y = 1.28; g.add(lid);
                     const strapGeo = new THREE.BoxGeometry(0.12, 1.32, 1.34);
@@ -1658,7 +1640,6 @@ const LEADERBOARD_CONFIG = {
                         }
                     }
 
-                    // Active wave spawner (runs every frame so obstacles reliably enter from the fog)
                     spawnTimer -= dt;
                     if (spawnTimer <= 0) {
                         spawnWave();
