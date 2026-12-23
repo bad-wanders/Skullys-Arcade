@@ -36,7 +36,7 @@
       updatedAt: Date.now()
     };
 
-    const res = await fetch(`${DB_URL}/leaderboards/${node}.json`, {
+    const res = await fetch(`${DB_URL}/leaderboard/${node}.json`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
@@ -47,7 +47,7 @@
 
   async function getTopScores(game, limit = 10) {
     const node = resolveNode(game);
-    const res = await fetch(`${DB_URL}/leaderboards/${node}.json`);
+    const res = await fetch(`${DB_URL}/leaderboard/${node}.json`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
     const data = await res.json();
