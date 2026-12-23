@@ -9,22 +9,25 @@
   };
 
   window.onGameOver = async (score) => {
-    if (!score || score <= 0) return;
+    const numeric = Math.floor(Number(score) || 0);
+    if (numeric <= 0) return;
 
-    let callsign = "";
+    let callsign = "SOLDIER";
     try {
-      callsign = (localStorage.getItem("skully_callsign") || "").trim();
-      if (!callsign) {
-        const entered = window.prompt("Enter callsign for the leaderboard (max 14 chars):", "SOLDIER");
-        callsign = (entered || "SOLDIER").trim().slice(0, 14);
-        if (callsign) localStorage.setItem("skully_callsign", callsign);
-      }
-    } catch (e) {
-      callsign = "SOLDIER";
-    }
+      const saved = (localStorage.getItem("skully_callsign") || "").trim();
+      const entered = window.prompt(
+        "Enter callsign for the leaderboard (max 14 chars):",
+        saved || "SOLDIER"
+      );
+      if (entered === null) return; // User cancelled / skipped
+      callsign = (entered.trim() || saved || "SOLDIER").toUpperCase().slice(0, 14);
+      localStorage.setItem("skully_callsign", callsign);
+    } catch (e) {}
 
     if (window.SkullyLeaderboard?.submitScore) {
-      await SkullyLeaderboard.submitScore("flips_flying_school", callsign || "SOLDIER", score);
+      try {
+        await SkullyLeaderboard.submitScore("flips_flying_school", callsign, numeric);
+      } catch (e) {}
     }
   };
 </script>
